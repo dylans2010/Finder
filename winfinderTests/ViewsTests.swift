@@ -204,6 +204,11 @@ struct SplitViewTests {
         select("a.txt", in: pane.model)
         #expect(split.sourcePane(for: primary) === pane)
         CommandRegistry.run(copy, in: primary, defaults: defaults)
+        // The name is taken, so the transfer asks before continuing; keep both.
+        try await waitUntil { pane.transferConflictRequest != nil }
+        let request = try #require(pane.transferConflictRequest)
+        pane.finishConflicts(request, with: Dictionary(uniqueKeysWithValues:
+            request.conflicts.map { ($0.source, ConflictPolicy.keepBoth) }))
         try await waitUntil { !pane.model.isTransferring }
         // The name was taken, so the copy got a free one instead of overwriting.
         #expect(Set(try FileManager.default.contentsOfDirectory(atPath: left.path)) == ["a.txt", "a 1.txt", "b.txt"])
