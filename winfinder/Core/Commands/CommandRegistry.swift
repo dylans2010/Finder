@@ -217,6 +217,16 @@ enum CommandRegistry {
         AppCommand(id: "tools.templates", title: String(localized: "Show Templates Folder"), symbol: "doc.on.doc", category: .tools) {
             $0.showTemplatesFolder()
         },
+        AppCommand(id: "tools.naturalLanguageSearch", title: String(localized: "Find with Natural Language…"), symbol: "text.magnifyingglass",
+                   category: .tools) { $0.intelligenceSheet = .naturalLanguageSearch },
+        AppCommand(id: "tools.suggestNames", title: String(localized: "Suggest Names…"), symbol: "wand.and.stars", category: .tools,
+                   isEnabled: { BatchNameSuggestions.selectionLimit.contains($0.selectedItems.count) && !$0.selectedItems.contains(where: \.isDirectory) }) {
+                       $0.intelligenceSheet = .suggestNames
+                   },
+        AppCommand(id: "tools.describeFolder", title: String(localized: "Describe Folder…"), symbol: "doc.text.magnifyingglass",
+                   category: .tools) { $0.intelligenceSheet = .describeFolder },
+        AppCommand(id: "tools.intelligenceHistory", title: String(localized: "Intelligence History…"), symbol: "clock.arrow.circlepath",
+                   category: .tools) { $0.intelligenceSheet = .history },
     ]
 }
 

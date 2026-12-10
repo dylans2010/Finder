@@ -79,6 +79,7 @@ enum FileContextMenu {
             add("file.duplicate")
             menu.addItem(copyPath)
             add("", items.count > 1 ? "file.batchRename" : "file.rename", "file.tags", "file.compress")
+            if items.count > 1 { add("tools.suggestNames") }
             if items.count == 1 { add("file.makeAlias", "file.makeSymlink") }
             if CommandRegistry.command("file.extract")?.isEnabled(session) == true { add("file.extract") }
             menu.addItem(.separator())

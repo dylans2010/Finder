@@ -87,7 +87,13 @@ struct IntelligenceSection: View {
     /// Adds the suggested tags to the file's existing ones.
     private func addTags(_ tags: [String]) {
         do {
-            try FileTags.setTags(FileTags.parse((FileTags.tags(of: url) + tags).joined(separator: ",")), on: url)
+            let existing = FileTags.tags(of: url)
+            try FileTags.setTags(FileTags.parse((existing + tags).joined(separator: ",")), on: url)
+            let added = tags.filter { tag in !existing.contains { $0.caseInsensitiveCompare(tag) == .orderedSame } }
+            if !added.isEmpty {
+                IntelligenceHistory.shared.record(IntelligenceHistoryEntry(
+                    action: .addTags, folderPath: url.deletingLastPathComponent().path, fileName: url.lastPathComponent, tags: added))
+            }
             suggestedTags = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -97,6 +103,13 @@ struct IntelligenceSection: View {
     private func apply(_ name: String, in session: BrowserSession) {
         guard let item = session.model.displayed.first(where: { $0.url == url }) else { return }
         session.model.rename(item, to: name)
+        // The rename reports its own failure; record only one that took effect.
+        let destination = url.deletingLastPathComponent().appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: destination.path) {
+            session.intelligenceHistory.record(IntelligenceHistoryEntry(
+                action: .rename, folderPath: url.deletingLastPathComponent().path,
+                renames: [.init(oldName: url.lastPathComponent, newName: name)]))
+        }
         suggestedName = nil
     }
 }

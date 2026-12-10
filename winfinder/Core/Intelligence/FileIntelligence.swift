@@ -204,11 +204,13 @@ nonisolated enum FileIntelligence {
             .map { $0 }
     }
 
-    private static func respond(to prompt: String) async throws -> String {
+    /// Sends one prompt to a fresh session. `customInstructions` replaces the
+    /// single-file instructions for features that describe something else.
+    static func respond(to prompt: String, instructions customInstructions: String? = nil) async throws -> String {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *), availability == .available {
             // A fresh session per request: no state carries from one file to the next.
-            let session = LanguageModelSession(instructions: instructions)
+            let session = LanguageModelSession(instructions: customInstructions ?? instructions)
             return try await session.respond(to: prompt).content
         }
         #endif

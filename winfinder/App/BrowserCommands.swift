@@ -48,6 +48,8 @@ struct BrowserCommands: Commands {
 
         CommandMenu(String(localized: "Tools")) {
             CommandMenuItems(ids: ["tools.commandPalette", "", "tools.newSmartFolder", "", "tools.cleanFolder", "tools.organize", "tools.compare", "tools.exportListing", "", "tools.terminal", "tools.openInEditor", "tools.favorite", "tools.templates"], session: session)
+            CommandMenuItems(ids: ["tools.commandPalette", "", "tools.newSmartFolder", "", "tools.cleanFolder", "tools.organize", "tools.compare", "tools.exportListing", "", "tools.terminal", "tools.favorite", "tools.templates"], session: session)
+            CommandMenuItems(ids: ["", "tools.naturalLanguageSearch", "tools.suggestNames", "tools.describeFolder", "tools.intelligenceHistory"], session: session)
         }
     }
 
