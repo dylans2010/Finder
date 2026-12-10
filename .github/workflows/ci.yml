@@ -24,7 +24,7 @@ jobs:
           -derivedDataPath "$RUNNER_TEMP/winfinder-build"
           -destination 'platform=macOS'
           -resultBundlePath "$RUNNER_TEMP/winfinder-tests.xcresult"
-          CODE_SIGNING_ALLOWED=NO test
+          -only-testing:winfinderTests CODE_SIGNING_ALLOWED=NO test
       - name: Universal Release build
         run: >-
           xcodebuild -project winfinder.xcodeproj -scheme winfinder

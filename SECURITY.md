@@ -29,12 +29,18 @@ You can expect an acknowledgment within 7 days and a resolution or status update
 
 Security issues we care about:
 - Arbitrary code execution triggered by opening a folder or file
-- Extension system abuse (malicious `action.json` executing unintended commands)
+- Extension system abuse (an `action.json` running without the user's approval, or a filename being interpreted as shell syntax)
 - Privilege escalation
 - Data exfiltration (Win Finder should never send data anywhere)
 
+## Extension trust model
+
+Extensions are JSON manifests containing shell commands that run with the user's permissions. Win Finder never runs a manifest it merely found on disk: each one must be approved in **Settings → Extensions**, approval is bound to a SHA-256 of the manifest, and any change to the file requires approval again. Selected file paths are passed to the shell as arguments, never interpolated into command text. Details are in [docs/architecture.md](docs/architecture.md).
+
+Approving an extension means trusting its commands completely; Win Finder does not sandbox them.
+
 ## Privacy
 
-Win Finder collects no data and has no network component. If you observe the app making unexpected network connections, that is a serious bug — please report it immediately.
+Win Finder collects no data. Its only network activity is the update check performed by [Sparkle](https://sparkle-project.org), which downloads the release feed. If you observe any other network connection, that is a serious bug — please report it immediately.
 
 See the full [Privacy Policy](https://skimmenthal13.github.io/winfinder/privacy-policy.html) and [Terms of Service](https://skimmenthal13.github.io/winfinder/terms-of-service.html).

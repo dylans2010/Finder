@@ -1,5 +1,50 @@
 # Changelog
 
+## Unreleased
+
+### Interface
+- Rebuild the window on native controls: `NSTableView` file list (native selection,
+  sort indicators, resizable columns, type-select, inline rename with `F2`),
+  SwiftUI toolbar with overflow, `.searchable` search field, collapsible sidebar
+  sections with context menus, native alerts and confirmation dialogs.
+- Adopt Liquid Glass on macOS 26 and later through system toolbar, sidebar and
+  glass-effect APIs; macOS 14 and 15 use the standard appearance.
+- Move extension management into the Settings window (Extensions tab).
+- Localize the sidebar, which was hardcoded in Italian, and all new strings.
+- Add menu commands and shortcuts: Enclosing Folder (`Cmd+Up`), Edit Path
+  (`Cmd+L`), Find (`Cmd+F`), Refresh (`Cmd+R`), Open (`Cmd+O`), Move to Trash
+  (`Cmd+Delete`); Return opens the selection.
+- Dragging several files to another app now delivers all of them, not only the first.
+- Restore each window's folder and sidebar state on relaunch.
+
+### Security
+- Extensions must be approved before they can run. Approval is bound to a SHA-256
+  of the manifest, so a changed file needs approval again. **Existing extensions
+  need a one-time approval in Settings ▸ Extensions.**
+- Extension commands that fail now report their exit status and error output.
+- Removing an extension moves it to the Trash instead of deleting it.
+
+### Reliability and performance
+- Read folders, trash and delete off the main thread; discard results that are no
+  longer current.
+- Stop listing every ancestor folder each time the path bar is drawn; subfolder
+  menus are read when opened.
+- Cancel buttons for transfers and ZIP creation.
+- Show why a folder cannot be read, and fall back to the nearest existing folder
+  when the current one disappears.
+- Fix newly created or renamed items not being selected when the folder is reached
+  through a symlinked path such as `/tmp`.
+- Reject invalid names (empty, `.`, `..`, containing `/`) with an error instead of
+  silently ignoring them.
+
+### Maintenance
+- Split the 900-line model and 950-line view into feature folders
+  (see `docs/architecture.md`); adopt the Swift 6 language mode.
+- Replace `print` debugging and `NSError` literals with unified logging and typed errors.
+- 35 regression tests (was 17). Remove the unused custom drag type, stray icon
+  sources, Xcode user data and template UI tests.
+- The window subtitle no longer shows the app version (see About Win Finder).
+
 ## 0.3.0 — 2026-09-23 (build 11)
 
 ### Compatibility

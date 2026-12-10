@@ -1,0 +1,110 @@
+# Architecture
+
+Win Finder is a single-target macOS app (SwiftUI + AppKit, Swift 6 language mode,
+main-actor isolation by default). Its only third-party dependency is
+[Sparkle](https://github.com/sparkle-project/Sparkle) for updates. The deployment
+target is macOS 14; Liquid Glass is used on macOS 26 and later behind availability
+checks, with the standard control appearance as the fallback.
+
+## Layout
+
+```
+winfinder/
+├── App/            App entry point, app delegate, menu commands, window routing
+├── Core/           No UI. Usable and tested without a window.
+│   ├── FileSystem/      Directory listing, FSEvents watching, volumes, name collisions
+│   ├── FileOperations/  Copy/move worker, ZIP creation, cut/copy clipboard state, errors
+│   ├── Navigation/      Back/forward history
+│   ├── Search/          Query patterns and recursive search
+│   ├── Persistence/     UserDefaults keys, recent folders
+│   └── Logging/         Unified-logging categories
+├── Models/         FileItem, FileSort
+├── Features/       One folder per piece of UI, with the state it owns
+│   ├── FileBrowser/     Window root, per-window model and session, NSTableView list
+│   ├── Sidebar/  Toolbar/  PathBar/  Settings/  KeyboardShortcuts/
+│   ├── Extensions/      Manifest format, store and trust, runner, settings UI
+│   └── Minesweeper/     Easter egg
+├── Components/     Shared view helpers (glass styles, drop policy, window reader)
+└── Resources/      Asset catalog (app icon, file-type icons), localizations
+```
+
+The Xcode project uses file-system-synchronized groups: a file added under
+`winfinder/` joins the app target automatically.
+
+## State ownership
+
+| State | Owner | Lifetime |
+|---|---|---|
+| Recents, mounted volumes, extensions, window router | `AppServices` (owned by `AppDelegate`) | App |
+| Cut/copy bookkeeping | `FileClipboard.shared` | App (mirrors the system pasteboard) |
+| Folder contents, search, selection, running operations | `FileExplorerModel` | Window |
+| Dialog, inline-rename and path-editing requests | `BrowserSession` | Window |
+
+Each window creates its own `BrowserSession`. Menu-bar commands reach the
+frontmost one through `@FocusedValue`, so a command can never act on a background
+window. External requests (the `winfinder://` URL scheme, the Services menu,
+folder-open events) go through `WindowRouter`, which holds a request until a
+window exists.
+
+## Threading
+
+Views and models run on the main actor. Blocking work does not:
+
+- Directory listing and recursive search are `@concurrent` functions. Each load
+  carries a generation number and each search runs in a cancellable task, so a
+  result that is no longer current is dropped instead of overwriting newer state.
+- Copies and moves run on one serial queue shared by all windows, so two
+  transfers never race for the same destination name.
+- ZIP creation and extension commands are child processes awaited asynchronously.
+
+Folder changes arrive through FSEvents (`DirectoryWatcher`); nothing polls.
+
+## File list
+
+The list is an `NSTableView` wrapped in `FileTableView`, not SwiftUI's `Table`:
+it gives row reuse for large folders, native type-select, inline editing,
+multi-row drag and drop and an `NSMenu` context menu on macOS 14.
+`FileTableCoordinator` observes the model with `withObservationTracking` and
+applies only what changed.
+
+## File-operation guarantees
+
+- Nothing is overwritten. Copies, moves, new items and archives take a free name
+  (`name 1.ext`), and renaming onto an existing item fails with an error.
+- Copies and archives are built in a hidden staging folder in the destination and
+  moved into place when complete, so a failure or cancellation leaves no partial
+  output.
+- A folder cannot be moved or copied into itself, including through symlinks.
+- Failures are collected per item and shown; they are also logged.
+
+## Persistent data
+
+| Data | Location |
+|---|---|
+| Preferences, recent folders, trusted-extension fingerprints, column layout | `UserDefaults` (`com.skimmenthal.winfinder`), keys in `PreferenceKey` |
+| Current folder and sidebar visibility per window | Scene storage (system window restoration) |
+| Extensions | `~/.config/winfinder/actions/` |
+
+## Extensions and trust
+
+An extension is a JSON manifest that adds shell commands to the context menu (see
+the README for the format). Because a manifest is executable code:
+
+- Discovering a manifest never makes it runnable. It appears in
+  **Settings ▸ Extensions** as needing approval, where its commands can be reviewed.
+- Approval stores a SHA-256 of the manifest. If the file changes, approval is
+  required again. Extensions written in the in-app editor are approved on save.
+- The selected file path is passed to `/bin/sh` as the positional argument `$1`;
+  `{file}` placeholders are rewritten to `"$1"`. A filename is never parsed as
+  shell syntax.
+- A command that cannot start or exits non-zero is reported with its error output.
+
+## Logging
+
+`Log` defines `Logger` categories (`lifecycle`, `filesystem`, `file-operations`,
+`search`, `extensions`, `persistence`) under the bundle identifier. File paths are
+logged as private. View them with:
+
+```sh
+log stream --predicate 'subsystem == "com.skimmenthal.winfinder"'
+```

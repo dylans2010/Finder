@@ -26,20 +26,20 @@ Win Finder fixes that. It's a native macOS file manager built around the workflo
 
 ## Features
 
-- **Editable path bar** — always visible, 80% of the toolbar width. Click it, type a path, press Enter. Works exactly like Windows Explorer.
-- **Breadcrumb navigation** — the path bar shows each folder as a clickable token. Click any segment to navigate there. Click the `>` separator to see subfolders at that level. Click empty space on the right to switch to editable text mode.
-- **Inline search** — search field always visible next to the path bar. Searches recursively through all subfolders by default. Supports wildcards (`*.pdf`, `doc*`). Results show the relative path so you always know where a file lives.
+- **Editable path bar** — always visible above the file list. Click it (or press `Cmd+L`), type a path, press Enter. Works like Windows Explorer; a path that doesn't exist keeps the field open so you can fix it.
+- **Breadcrumb navigation** — the path bar shows each folder as a clickable token. Click any segment to navigate there. Click the `>` separator to see subfolders at that level. Click empty space in the bar to switch to editable text mode.
+- **Inline search** — native search field in the toolbar (`Cmd+F`). Searches recursively through all subfolders by default. Supports wildcards (`*.pdf`, `doc*`). Results show the relative path so you always know where a file lives.
 - **Sidebar** — Favorites (Desktop, Documents, Downloads, Pictures), Locations, Devices, and Recent paths — saved across sessions.
-- **Windows Explorer-style list** — Name, Date Modified, Size columns with clickable headers for sorting. Folders always on top.
+- **Windows Explorer-style list** — Name, Date Modified, Size columns with clickable, resizable headers for sorting. Folders always on top. `F2` renames in place.
 - **Colorful file icons** — 404 file type icons from the [file-icon-vectors](https://github.com/dmhendricks/file-icon-vectors) Vivid set. PDF files are red, ZIPs are purple, Swift files are orange — just like you'd expect on Windows.
-- **Right-click context menu** — Open, Open With, Copy, Cut, Paste, Rename, Compress to ZIP, New Folder, New File (creates an empty file with an editable name), AirDrop, Delete.
+- **Right-click context menu** — Open, Open With, Copy, Cut, Paste, Rename, Compress to ZIP, New Folder, New File, AirDrop, Move to Trash (hold `Option` for Delete Permanently).
 - **Keyboard shortcuts** — `Delete` moves to Trash, `Shift+Delete` permanently deletes with confirmation, `Cmd+C` / `Cmd+V` copy and paste files.
 - **Type-to-select** — press a letter to jump to the first file starting with that letter. Press again to cycle through matches.
-- **Drag and drop** — between two Win Finder windows, and to/from the sidebar. `Cmd` held while dragging copies instead of moving.
+- **Drag and drop** — between Win Finder windows, onto folders and sidebar items, and to and from other apps. `Cmd` or `Option` held while dropping copies instead of moving.
 - **Multi-selection** — `Shift+click` for range selection, `Cmd+click` to toggle individual items.
 - **AirDrop** from right-click — share any file directly without opening Finder.
 - **Real-time file system monitoring** — the list updates automatically when files change on disk.
-- **Extension system** — add custom actions to the right-click menu via JSON files. Supports nested submenus, separators, custom icons, and context filtering. Manage everything from **Win Finder → Manage Extensions**.
+- **Extension system** — add custom actions to the right-click menu via JSON files. Supports nested submenus, separators, custom icons, and context filtering. Manage everything from **Settings → Extensions** (`Cmd+Shift+E`).
 - **Multilanguage** — available in English 🇬🇧, Italian 🇮🇹, German 🇩🇪, Spanish 🇪🇸, Simplified Chinese 🇨🇳, and Malagasy 🇲🇬 ❤️. The interface language follows the system language automatically.
 
 ## Extension system
@@ -77,12 +77,14 @@ Any app can integrate with Win Finder by creating a folder in `~/.config/winfind
 - `name` — label shown in the menu
 - `extensions` — file extensions to match, or `["*"]` for all files
 - `context` — where the action appears: `"file"`, `"folder"`, `"background"` (default: `["file", "folder"]`)
-- `command` — shell command to run, `{file}` is replaced with the selected file path
+- `command` — shell command to run. `{file}` stands for the selected file path; write it bare or as a standalone `'{file}'` / `"{file}"`. The path is passed as an argument, never pasted into the command text.
 - `submenu` — array of nested items (mutually exclusive with `command`)
 - `icon` — optional path to a PNG icon file (if omitted, `icon.png` in the same folder is used automatically)
 - `separator` — set to `true` for a menu divider
 
-Win Finder reads these files at startup and adds the actions to the right-click menu automatically — no API, no SDK, no approval process. Use **Win Finder → Manage Extensions** to enable, disable, or delete extensions without touching the filesystem.
+Win Finder watches this folder and lists what it finds in **Settings → Extensions** — no API, no SDK. Because an extension runs shell commands with your permissions, a new or modified extension does nothing until you review its commands there and choose **Trust**. Extensions you create in the built-in editor are trusted when you save them. The same pane enables, disables, edits and removes extensions.
+
+> Upgrading from 0.3.0 or earlier: existing extensions stay in place but need this one-time approval before they appear in menus again.
 
 ## Installation
 
@@ -100,12 +102,13 @@ cd winfinder
 open winfinder.xcodeproj
 ```
 
-Then press `Cmd+R` in Xcode to build and run.
+Then press `Cmd+R` in Xcode to build and run. Building requires Xcode 26 or later; the app runs on macOS 14 or later, with Liquid Glass on macOS 26 and later.
+
+Command-line build and tests are described in [docs/testing.md](docs/testing.md); the code layout, threading model, storage locations and extension security model are in [docs/architecture.md](docs/architecture.md).
 
 ## Roadmap
 
 - [ ] `Option+Tab` to cycle between Win Finder windows
-- [ ] Column resizing
 - [ ] Icon view and thumbnail preview
 - [ ] Keyboard shortcut customization
 - [ ] Community extension library — a separate repo with ready-made JSON actions for popular apps (VS Code, iTerm2, Git, FFmpeg...)

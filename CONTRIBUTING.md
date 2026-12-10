@@ -24,7 +24,9 @@ Open an issue with the `enhancement` label. Describe the Windows Explorer behavi
 
 ## Code Style
 
-- Swift idiomatic code — follow existing patterns in the codebase
+- Swift idiomatic code — follow existing patterns in the codebase and the layout in [docs/architecture.md](docs/architecture.md)
+- The project builds in the Swift 6 language mode with no warnings; keep it that way rather than silencing diagnostics
+- Run the tests in [docs/testing.md](docs/testing.md) before opening a pull request
 - Keep UI changes consistent with the existing aesthetic (native macOS controls, no third-party UI frameworks)
 - Comment non-obvious logic
 
