@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum SettingsTab: String {
-    case general, appearance, intelligence, permissions, extensions
+    case general, appearance, templates, intelligence, permissions, extensions
 
     /// Chooses the tab shown the next time the Settings window opens.
     static func select(_ tab: SettingsTab) {
@@ -21,6 +21,9 @@ struct SettingsView: View {
             AppearanceSettingsView()
                 .tabItem { Label(String(localized: "Appearance"), systemImage: "paintbrush") }
                 .tag(SettingsTab.appearance)
+            TemplatesSettingsView()
+                .tabItem { Label(String(localized: "Templates"), systemImage: "doc.on.doc") }
+                .tag(SettingsTab.templates)
             IntelligenceSettingsView()
                 .tabItem { Label(String(localized: "Intelligence"), systemImage: "sparkles") }
                 .tag(SettingsTab.intelligence)
@@ -154,5 +157,75 @@ private struct IntelligenceSettingsView: View {
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Manages the user's own file templates (the built-in ones are always available).
+private struct TemplatesSettingsView: View {
+    @Environment(FileTemplateStore.self) private var templates
+    @State private var errorMessage: String?
+
+    var body: some View {
+        Form {
+            Section {
+                if templates.userTemplates.isEmpty {
+                    Text("No templates of your own yet.").foregroundStyle(.secondary)
+                }
+                ForEach(templates.userTemplates) { template in
+                    LabeledContent {
+                        HStack {
+                            Button(String(localized: "Edit")) {
+                                if let url = template.sourceURL { NSWorkspace.shared.open(url) }
+                            }
+                            Button(String(localized: "Remove"), systemImage: "minus.circle", role: .destructive) {
+                                perform { try templates.remove(template) }
+                            }
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .help(String(localized: "Remove"))
+                        }
+                    } label: {
+                        Label(template.fileName, systemImage: "doc")
+                    }
+                }
+                HStack {
+                    Button(String(localized: "Import…"), action: importTemplates)
+                    Button(String(localized: "Show Templates Folder")) {
+                        perform { NSWorkspace.shared.open(try templates.ensureDirectory()) }
+                    }
+                }
+                if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                }
+            } header: {
+                Text("Your Templates")
+            } footer: {
+                Text("Templates appear under New File from Template. A new file is a copy of the template; Edit opens the template itself in its default application. Removing a template moves it to the Trash.")
+            }
+            Section(String(localized: "Built-In")) {
+                Text(FileTemplateStore.builtIn.map(\.name).joined(separator: ", ")).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear { templates.reload() }
+    }
+
+    private func importTemplates() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls { perform { try templates.importTemplate(from: url) } }
+    }
+
+    private func perform(_ operation: () throws -> Void) {
+        do {
+            try operation()
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 }

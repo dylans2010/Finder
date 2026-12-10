@@ -17,6 +17,7 @@ final class WindowRouter {
     private var pending: Request?
     /// The window a browser window that is about to open should join as a tab.
     private weak var pendingTabHost: NSWindow?
+    private var pendingTabInBackground = false
     /// Folders of recently closed windows and tabs, most recent last.
     private(set) var recentlyClosed: [String] = []
     private static let recentlyClosedLimit = 20
@@ -42,9 +43,10 @@ final class WindowRouter {
 
     /// Sets what the next browser window to open should show, and optionally the
     /// window it should become a tab of.
-    func prepareNextWindow(showing path: String?, asTabOf host: NSWindow?) {
+    func prepareNextWindow(showing path: String?, asTabOf host: NSWindow?, inBackground: Bool = false) {
         pending = path.map { Request(path: $0) }
         pendingTabHost = host
+        pendingTabInBackground = inBackground
     }
 
     /// Called when a new browser window has its `NSWindow`.
@@ -52,7 +54,9 @@ final class WindowRouter {
         guard let host = pendingTabHost, host !== window else { return }
         pendingTabHost = nil
         host.addTabbedWindow(window, ordered: .above)
-        window.makeKeyAndOrderFront(nil)
+        // A background tab joins the group but the tab the user was in stays selected.
+        (pendingTabInBackground ? host : window).makeKeyAndOrderFront(nil)
+        pendingTabInBackground = false
     }
 
     func open(_ request: Request) {

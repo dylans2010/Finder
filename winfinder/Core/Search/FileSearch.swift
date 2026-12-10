@@ -63,7 +63,9 @@ nonisolated enum FileSearch {
             errorHandler: { _, _ in true }   // unreadable subfolders are skipped, not fatal
         ) else { return Outcome() }
 
-        let basePrefix = base.path == "/" ? "/" : base.path + "/"
+        // The enumerator may report resolved paths (/private/var for /var), so compare resolved forms.
+        let resolvedBase = base.resolvingSymlinksInPath().path
+        let basePrefix = resolvedBase == "/" ? "/" : resolvedBase + "/"
         var outcome = Outcome()
         while let url = enumerator.nextObject() as? URL {
             if Task.isCancelled { return nil }
@@ -72,7 +74,7 @@ nonisolated enum FileSearch {
                 outcome.isTruncated = true
                 break
             }
-            let parent = url.deletingLastPathComponent().path + "/"
+            let parent = url.deletingLastPathComponent().resolvingSymlinksInPath().path + "/"
             let relativePath = parent.hasPrefix(basePrefix) && parent != basePrefix
                 ? String(parent.dropFirst(basePrefix.count)) : nil
             if let item = FileItem(contentsOf: url, relativePath: relativePath) {

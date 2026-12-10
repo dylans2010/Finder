@@ -14,6 +14,7 @@ winfinder/
 ├── Core/           No UI (Commands excepted). Usable and tested without a window.
 │   ├── Commands/        CommandRegistry: every menu/toolbar/palette command, defined once
 │   ├── Metadata/        File details, folder statistics, checksums, tags
+│   ├── SmartFolders/    Saved-search rules and their store
 │   ├── Intelligence/    On-device suggestions (Foundation Models), validated before use
 │   ├── FileSystem/      Directory listing, FSEvents watching, volumes, name collisions
 │   ├── FileOperations/  Copy/move worker, ZIP creation, cut/copy clipboard state, errors
@@ -26,8 +27,8 @@ winfinder/
 ├── Features/       One folder per piece of UI, with the state it owns
 │   ├── FileBrowser/     Window root, per-window model and session, NSTableView list
 │   ├── Sidebar/  Toolbar/  PathBar/  Settings/  KeyboardShortcuts/
-│   ├── Inspector/  GoToFolder/  CommandPalette/  Tools/
-│   ├── Inspector/  GoToFolder/  CommandPalette/  Tools/
+│   ├── Inspector/  GoToFolder/  CommandPalette/  Tools/  SmartFolders/
+│   ├── Inspector/  GoToFolder/  CommandPalette/  Tools/  SmartFolders/
 │   ├── Permissions/     Onboarding sheet and Settings pane
 │   ├── Extensions/      Manifest format, store and trust, runner, settings UI
 │   └── Minesweeper/     Easter egg
@@ -122,7 +123,9 @@ applies only what changed.
 | Preferences, recent folders, trusted-extension fingerprints, folder bookmarks, column layout | `UserDefaults` (`com.skimmenthal.winfinder`), keys in `PreferenceKey` |
 | Current folder and sidebar visibility per window | Scene storage (system window restoration) |
 | Extensions | `~/.config/winfinder/actions/` |
+| Smart folders | `~/Library/Application Support/Win Finder/SmartFolders.json` |
 | User file templates | `~/Library/Application Support/Win Finder/Templates/` |
+| Smart folders | `~/Library/Application Support/Win Finder/SmartFolders.json` |
 | User file templates | `~/Library/Application Support/Win Finder/Templates/` |
 
 ## Permissions

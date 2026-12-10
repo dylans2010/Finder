@@ -70,7 +70,7 @@ enum FileContextMenu {
             let hasFolder = items.contains(where: \.isDirectory)
             add("file.open")
             if let openWith = openWithItem(for: first, model: model) { menu.addItem(openWith) }
-            if hasFolder { add("file.openInNewTab", "file.openInNewWindow") }
+            if hasFolder { add("file.openInNewTab", "file.openInBackgroundTab", "file.openInNewWindow") }
             add("file.quickLook", "")
             menu.addItem(NSMenuItem.action(String(localized: "Copy"), symbol: "doc.on.doc") { model.copy(items) })
             menu.addItem(NSMenuItem.action(String(localized: "Cut"), symbol: "scissors") { model.cut(items) })

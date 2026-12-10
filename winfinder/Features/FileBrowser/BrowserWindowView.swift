@@ -34,7 +34,7 @@ struct BrowserWindowView: View {
                         .inspectorColumnWidth(min: 240, ideal: 280, max: 400)
                 }
         }
-        .navigationTitle(FileManager.default.displayName(atPath: model.currentPath))
+        .navigationTitle(model.smartFolder?.name ?? FileManager.default.displayName(atPath: model.currentPath))
         .toolbar { BrowserToolbar(session: session) }
         .searchable(text: $model.searchText, isPresented: $session.isSearchPresented, placement: .toolbar, prompt: Text("Search"))
         .frame(minWidth: 720, minHeight: 420)
@@ -61,6 +61,14 @@ struct BrowserWindowView: View {
         .sheet(isPresented: $session.isShowingCompare) {
             CompareFoldersView(session: session)
         }
+        .sheet(item: $session.editingSmartFolder) { folder in
+            SmartFolderEditor(session: session, folder: folder)
+        }
+        .alert(String(localized: "Rename Tab"), isPresented: $session.isShowingRenameTab) {
+            RenameTabFields(session: session)
+        } message: {
+            Text("Leave the name empty to show the folder name again.")
+        }
         .sheet(isPresented: $session.isShowingTags) {
             TagsEditorView(session: session)
         }
@@ -71,6 +79,7 @@ struct BrowserWindowView: View {
         }
         .background(WindowReader { window in
             session.window = window
+            window?.tab.title = session.customTabTitle
             if let window { services.router.attach(window) }
         })
         .task {

@@ -38,6 +38,20 @@
   `~/Library/Application Support/Win Finder/Templates`.
 - Favorite folders in the sidebar.
 
+### Smart folders, Get Info, templates and tabs
+- Smart folders (Tools ▸ New Smart Folder…): saved searches by kind, name,
+  extension, minimum size, modification date, tag and hidden status, listed in
+  the sidebar and shown in place without moving anything. Stored in
+  `~/Library/Application Support/Win Finder/SmartFolders.json`.
+- Get Info: rename in place, choose the default application for the file's type,
+  and a summary window (count, total size including folder contents) when more
+  than three items are selected.
+- Settings ▸ Templates: import, edit, remove (to the Trash) your own templates.
+- Go to Folder accepts file paths (opens the folder and selects the file) and
+  offers Grant Access when macOS protects the destination.
+- Tabs: Rename Tab…, Move Tab to New Window, Open in Background Tab.
+- Recursive search showed no relative path under symlinked folders such as `/tmp`.
+
 ### Fixes to unreleased work
 - Opening a second window or tab crashed the app: the customizable toolbar
   introduced earlier made AppKit throw while inserting items. The toolbar is no
@@ -128,7 +142,7 @@
 - Split the 900-line model and 950-line view into feature folders
   (see `docs/architecture.md`); adopt the Swift 6 language mode.
 - Replace `print` debugging and `NSError` literals with unified logging and typed errors.
-- 71 regression tests (was 17). Remove the unused custom drag type, stray icon
+- 77 regression tests (was 17). Remove the unused custom drag type, stray icon
   sources, Xcode user data and template UI tests.
 - The window subtitle no longer shows the app version (see About Win Finder).
 

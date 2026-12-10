@@ -25,18 +25,3 @@ struct FileInspectorView: View {
         .controlSize(.small)
     }
 }
-
-/// The content of a Get Info window.
-struct GetInfoView: View {
-    let url: URL
-
-    var body: some View {
-        Form {
-            FileInfoSections(url: url)
-        }
-        .formStyle(.grouped)
-        .frame(width: 340)
-        .frame(minHeight: 420)
-        .navigationTitle(String(format: String(localized: "%@ Info"), FileManager.default.displayName(atPath: url.path)))
-    }
-}

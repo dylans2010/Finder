@@ -89,6 +89,11 @@ enum CommandRegistry {
                    isEnabled: { $0.hasOtherTabs }) { $0.closeOtherTabs() },
         AppCommand(id: "file.closeTabsToRight", title: String(localized: "Close Tabs to the Right"), symbol: "xmark.rectangle", category: .file,
                    isEnabled: { $0.hasTabsToTheRight }) { $0.closeTabsToTheRight() },
+        AppCommand(id: "file.renameTab", title: String(localized: "Rename Tab…"), symbol: "character.cursor.ibeam", category: .file) {
+            $0.isShowingRenameTab = true
+        },
+        AppCommand(id: "file.moveTabToNewWindow", title: String(localized: "Move Tab to New Window"), symbol: "macwindow.on.rectangle", category: .file,
+                   isEnabled: { $0.hasOtherTabs }) { $0.moveTabToNewWindow() },
         AppCommand(id: "file.newFolder", title: String(localized: "New Folder"), symbol: "folder.badge.plus", category: .file,
                    shortcut: KeyboardShortcut("n", modifiers: [.command, .shift])) { $0.requestNewItem(folder: true) },
         AppCommand(id: "file.newFile", title: String(localized: "New File"), symbol: "doc.badge.plus", category: .file,
@@ -98,6 +103,10 @@ enum CommandRegistry {
         AppCommand(id: "file.openInNewTab", title: String(localized: "Open in New Tab"), symbol: "plus.rectangle.on.rectangle", category: .file,
                    isEnabled: { $0.selectedItems.contains(where: \.isDirectory) }) { session in
                        session.selectedItems.filter(\.isDirectory).forEach { session.openNewTab(at: $0.url.path) }
+                   },
+        AppCommand(id: "file.openInBackgroundTab", title: String(localized: "Open in Background Tab"), symbol: "rectangle.stack.badge.plus", category: .file,
+                   isEnabled: { $0.selectedItems.contains(where: \.isDirectory) }) { session in
+                       session.selectedItems.filter(\.isDirectory).forEach { session.openBackgroundTab(at: $0.url.path) }
                    },
         AppCommand(id: "file.openInNewWindow", title: String(localized: "Open in New Window"), symbol: "macwindow.badge.plus", category: .file,
                    isEnabled: { $0.selectedItems.contains(where: \.isDirectory) }) { session in
@@ -185,6 +194,9 @@ enum CommandRegistry {
         AppCommand(id: "tools.terminal", title: String(localized: "Open in Terminal"), symbol: "terminal", category: .tools) { $0.openInTerminal() },
         AppCommand(id: "tools.cleanFolder", title: String(localized: "Clean Folder…"), symbol: "sparkles", category: .tools) {
             $0.isShowingCleanup = true
+        },
+        AppCommand(id: "tools.newSmartFolder", title: String(localized: "New Smart Folder…"), symbol: "gearshape.2", category: .tools) {
+            $0.newSmartFolder()
         },
         AppCommand(id: "tools.organize", title: String(localized: "Organize Folder…"), symbol: "tray.2", category: .tools,
                    isEnabled: { $0.model.items.contains { !$0.isDirectory } && !$0.model.isShowingSearchResults }) {

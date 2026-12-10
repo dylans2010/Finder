@@ -24,8 +24,8 @@ struct WinFinderApp: App {
             ApplicationCommands(updater: appDelegate.updaterController.updater)
         }
 
-        WindowGroup(id: WindowID.info, for: URL.self) { $url in
-            if let url { GetInfoView(url: url) }
+        WindowGroup(id: WindowID.info, for: InfoTarget.self) { $target in
+            if let target { GetInfoView(target: target) }
         }
         .windowResizability(.contentSize)
         .commandsRemoved()
@@ -47,6 +47,7 @@ struct WinFinderApp: App {
                 .environment(appDelegate.services.extensions)
                 .environment(appDelegate.services.permissions)
                 .environment(appDelegate.services.folderAccess)
+                .environment(appDelegate.services.templates)
         }
     }
 }

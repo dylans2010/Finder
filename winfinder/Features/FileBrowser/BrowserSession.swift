@@ -21,6 +21,7 @@ final class BrowserSession {
     let folderAccess: FolderAccessStore
     let favorites: FavoriteFolders
     let templates: FileTemplateStore
+    let smartFolders: SmartFolderStore
     @ObservationIgnored let router: WindowRouter
 
     var dialog: BrowserDialog? {
@@ -41,12 +42,19 @@ final class BrowserSession {
     var isShowingCleanup = false
     var isShowingTags = false
     var isShowingOrganize = false
+    var isShowingRenameTab = false
+    /// The smart folder being created or edited, if the editor is open.
+    var editingSmartFolder: SmartFolder?
+    /// A user-chosen tab title; nil shows the folder name.
+    var customTabTitle: String? {
+        didSet { window?.tab.title = customTabTitle }
+    }
     var isShowingCompare = false
     /// Per window (and so per tab); new windows start in the preferred mode.
     var viewMode = BrowserViewMode.preferred
     /// Set by the window's view: SwiftUI's window-opening actions exist only there.
     @ObservationIgnored var openBrowserWindow: (() -> Void)?
-    @ObservationIgnored var openInfoWindow: ((URL) -> Void)?
+    @ObservationIgnored var openInfoWindow: ((InfoTarget) -> Void)?
     /// The file list, so commands can hand it keyboard focus (Quick Look needs it).
     @ObservationIgnored weak var fileListView: NSView?
     @ObservationIgnored weak var window: NSWindow?
@@ -57,6 +65,7 @@ final class BrowserSession {
         folderAccess = services.folderAccess
         favorites = services.favorites
         templates = services.templates
+        smartFolders = services.smartFolders
         router = services.router
     }
 

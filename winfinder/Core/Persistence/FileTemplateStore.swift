@@ -72,4 +72,18 @@ final class FileTemplateStore {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
     }
+
+    /// Copies a file into the templates folder under a free name.
+    func importTemplate(from source: URL) throws {
+        let directory = try ensureDirectory()
+        try FileManager.default.copyItem(at: source, to: NameCollision.availableURL(forName: source.lastPathComponent, in: directory))
+        reload()
+    }
+
+    /// Moves a user template to the Trash.
+    func remove(_ template: FileTemplate) throws {
+        guard let url = template.sourceURL else { return }
+        try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+        reload()
+    }
 }

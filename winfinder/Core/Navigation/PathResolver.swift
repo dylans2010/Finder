@@ -29,4 +29,18 @@ nonisolated enum PathResolver {
             .prefix(limit)
             .map { (parent as NSString).appendingPathComponent($0) }
     }
+
+    /// Why a folder cannot be listed because of privacy protection or file
+    /// permissions, or nil if it can (or fails for another reason). Runs off the
+    /// caller's actor: the first read of a protected folder can wait on a system prompt.
+    @concurrent
+    static func accessFailure(atPath path: String) async -> FolderLoadFailure? {
+        do {
+            _ = try FileManager.default.contentsOfDirectory(atPath: path)
+            return nil
+        } catch {
+            let failure = FolderLoadFailure(error: error)
+            return failure == .privacyDenied || failure == .permissionDenied ? failure : nil
+        }
+    }
 }

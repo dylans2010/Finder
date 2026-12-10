@@ -48,6 +48,19 @@ extension BrowserSession {
         openBrowserWindow?()
     }
 
+    func openBackgroundTab(at path: String) {
+        router.prepareNextWindow(showing: path, asTabOf: window, inBackground: true)
+        openBrowserWindow?()
+    }
+
+    func moveTabToNewWindow() {
+        window?.moveTabToNewWindow(nil)
+    }
+
+    func newSmartFolder() {
+        editingSmartFolder = SmartFolder(name: String(localized: "New Smart Folder"), rootPath: model.currentPath)
+    }
+
     func openNewWindow(at path: String) {
         router.prepareNextWindow(showing: path, asTabOf: nil)
         openBrowserWindow?()
@@ -114,7 +127,13 @@ extension BrowserSession {
     // MARK: Info and preview
 
     func showInfo() {
-        targetURLs.prefix(10).forEach { openInfoWindow?($0) }
+        // One window per item for a few items; a single summary window for many.
+        let urls = targetURLs
+        if urls.count <= 3 {
+            urls.forEach { openInfoWindow?(InfoTarget(urls: [$0])) }
+        } else {
+            openInfoWindow?(InfoTarget(urls: urls))
+        }
     }
 
     func toggleQuickLook() {

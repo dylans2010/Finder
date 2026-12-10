@@ -10,6 +10,7 @@ final class AppServices {
     let folderAccess: FolderAccessStore
     let favorites: FavoriteFolders
     let templates = FileTemplateStore()
+    let smartFolders = SmartFolderStore()
 
     /// Tests pass their own defaults so they never touch the user's preferences.
     init(defaults: UserDefaults = .standard) {

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 private enum SidebarItem: Hashable {
     case place(String)
     case recent(String)
+    case smartFolder(UUID)
 }
 
 struct SidebarView: View {
@@ -17,6 +18,7 @@ struct SidebarView: View {
     @AppStorage(PreferenceKey.locationsExpanded) private var locationsExpanded = true
     @AppStorage(PreferenceKey.devicesExpanded) private var devicesExpanded = true
     @AppStorage(PreferenceKey.recentsExpanded) private var recentsExpanded = true
+    @AppStorage(PreferenceKey.smartFoldersExpanded) private var smartFoldersExpanded = true
 
     private var model: FileExplorerModel { session.model }
 
@@ -70,6 +72,26 @@ struct SidebarView: View {
                     row(place.name, symbol: place.symbol, path: place.path).tag(SidebarItem.place(place.path))
                 }
             }
+            if !session.smartFolders.folders.isEmpty {
+                Section(String(localized: "Smart Folders"), isExpanded: $smartFoldersExpanded) {
+                    ForEach(session.smartFolders.folders) { folder in
+                        Label {
+                            Text(folder.name)
+                        } icon: {
+                            Image(systemName: "gearshape.2").symbolRenderingMode(.monochrome).foregroundStyle(.secondary)
+                        }
+                        .help((folder.rootPath as NSString).abbreviatingWithTildeInPath)
+                        .contextMenu {
+                            Button(String(localized: "Edit Smart Folder…"), systemImage: "pencil") { session.editingSmartFolder = folder }
+                            Button(String(localized: "Delete Smart Folder"), systemImage: "trash", role: .destructive) {
+                                do { try session.smartFolders.remove(folder) }
+                                catch { model.report(error.localizedDescription) }
+                            }
+                        }
+                        .tag(SidebarItem.smartFolder(folder.id))
+                    }
+                }
+            }
             if !devices.isEmpty {
                 Section(String(localized: "Devices"), isExpanded: $devicesExpanded) {
                     ForEach(devices) { volume in
@@ -102,6 +124,7 @@ struct SidebarView: View {
     private func selection(recentPaths: [String], devices: [Volume]) -> Binding<SidebarItem?> {
         Binding(
             get: {
+                if let smartFolder = model.smartFolder { return .smartFolder(smartFolder.id) }
                 let path = model.currentPath
                 let places = Self.favorites.map(\.path) + session.favorites.paths + Self.locations.map(\.path) + devices.map(\.url.path)
                 if places.contains(path) { return .place(path) }
@@ -110,6 +133,8 @@ struct SidebarView: View {
             set: { item in
                 switch item {
                 case .place(let path), .recent(let path): model.navigate(to: path)
+                case .smartFolder(let id):
+                    if let folder = session.smartFolders.folders.first(where: { $0.id == id }) { model.show(folder) }
                 case nil: break
                 }
             }

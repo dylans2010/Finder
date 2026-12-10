@@ -25,6 +25,8 @@ final class FileExplorerModel {
         }
     }
     private(set) var history = NavigationHistory()
+    /// The saved search being shown instead of a folder's own contents, if any.
+    private(set) var smartFolder: SmartFolder?
 
     var canGoBack: Bool { history.canGoBack }
     var canGoForward: Bool { history.canGoForward }
@@ -119,6 +121,19 @@ final class FileExplorerModel {
         let includingHidden = showsHiddenFiles
         isLoading = true
         loadTask?.cancel()
+        if let smartFolder {
+            loadTask = Task { [weak self] in
+                let result = await smartFolder.search()
+                guard let self, let result, generation == self.loadGeneration else { return }
+                self.isLoading = false
+                self.loadFailure = nil
+                self.items = result.items
+                self.searchIsTruncated = result.isTruncated
+                self.selection.formIntersection(result.items.map(\.url))
+                self.updateDisplayed()
+            }
+            return
+        }
         loadTask = Task { [weak self] in
             let result: Result<[FileItem], Error>
             do { result = .success(try await DirectoryLister.contents(of: URL(fileURLWithPath: path), includingHidden: includingHidden)) }
@@ -169,7 +184,7 @@ final class FileExplorerModel {
         let candidates: [FileItem]
         if query.isEmpty {
             candidates = items
-        } else if query.count < Self.recursiveSearchMinimumLength, let pattern = SearchPattern(query) {
+        } else if smartFolder != nil || query.count < Self.recursiveSearchMinimumLength, let pattern = SearchPattern(query) {
             candidates = items.filter { pattern.matches($0.name) }
         } else {
             candidates = searchResults
@@ -205,6 +220,12 @@ final class FileExplorerModel {
     private func scheduleSearch(preserveResults: Bool) {
         searchTask?.cancel()
         let query = query
+        // A smart folder's results are filtered in place, never searched recursively again.
+        guard smartFolder == nil else {
+            isSearching = false
+            if !preserveResults { updateDisplayed() }
+            return
+        }
         guard query.count >= Self.recursiveSearchMinimumLength else {
             searchResults = []
             searchIsTruncated = false
@@ -238,9 +259,11 @@ final class FileExplorerModel {
 
     @discardableResult
     func navigate(to path: String) -> Bool {
-        guard path != currentPath else { return true }
+        guard path != currentPath || smartFolder != nil else { return true }
         guard DirectoryLister.isDirectory(atPath: path) else { return false }
-        history.recordVisit(leaving: currentPath)
+        // Leaving a smart folder: Back returns to where it was opened from, which
+        // was recorded when it was shown, not to the smart folder's search root.
+        if smartFolder == nil { history.recordVisit(leaving: currentPath) }
         show(path)
         return true
     }
@@ -263,7 +286,19 @@ final class FileExplorerModel {
         }
     }
 
-    private func show(_ path: String) {
+    /// Shows a smart folder's matches. Navigating anywhere leaves it.
+    func show(_ folder: SmartFolder) {
+        guard DirectoryLister.isDirectory(atPath: folder.rootPath) else {
+            report(String(format: String(localized: "The folder “%@” searches no longer exists."), folder.name))
+            return
+        }
+        history.recordVisit(leaving: currentPath)
+        show(folder.rootPath, smartFolder: folder)
+    }
+
+    private func show(_ path: String, smartFolder newSmartFolder: SmartFolder? = nil) {
+        smartFolder = newSmartFolder
+        if newSmartFolder != nil { searchText = "" }
         selection = []
         pendingSelectURL = nil
         searchResults = []
@@ -272,7 +307,7 @@ final class FileExplorerModel {
         displayed = []
         loadFailure = nil
         currentPath = path
-        recents?.record(path)
+        if newSmartFolder == nil { recents?.record(path) }
         if isWatching { watch(path) }
         reload()
     }
