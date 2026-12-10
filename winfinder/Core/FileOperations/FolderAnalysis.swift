@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 /// Finds cleanup candidates in a folder using only deterministic checks. It
@@ -82,7 +81,7 @@ nonisolated enum FolderAnalysis {
             var byHash: [String: [URL]] = [:]
             for url in urls {
                 if Task.isCancelled { return nil }
-                guard let hash = try? sha256(of: url) else { continue }
+                guard let hash = try? FileChecksum.sha256(of: url) else { continue }
                 byHash[hash, default: []].append(url)
             }
             for group in byHash.values where group.count > 1 {
@@ -96,15 +95,5 @@ nonisolated enum FolderAnalysis {
             }
         }
         return candidates.sorted { ($0.category.rawValue, $0.url.path) < ($1.category.rawValue, $1.url.path) }
-    }
-
-    private static func sha256(of url: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        var hasher = SHA256()
-        while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
-            hasher.update(data: chunk)
-        }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }

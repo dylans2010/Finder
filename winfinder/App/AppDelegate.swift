@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         services.start()
+        AppAppearance.current.apply()
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
         if UserDefaults.standard.bool(forKey: PreferenceKey.useAsDefaultFolderHandler) {

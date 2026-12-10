@@ -138,6 +138,10 @@ enum CommandRegistry {
     ]
 
     private static let view: [AppCommand] = [
+        AppCommand(id: "view.asList", title: BrowserViewMode.list.title, symbol: BrowserViewMode.list.symbol, category: .view,
+                   shortcut: KeyboardShortcut("1")) { $0.viewMode = .list },
+        AppCommand(id: "view.asIcons", title: BrowserViewMode.icons.title, symbol: BrowserViewMode.icons.symbol, category: .view,
+                   shortcut: KeyboardShortcut("2")) { $0.viewMode = .icons },
         AppCommand(id: "view.inspector", title: String(localized: "Inspector"), symbol: "sidebar.trailing", category: .view,
                    shortcut: KeyboardShortcut("i", modifiers: [.command, .option])) { $0.isInspectorPresented.toggle() },
         AppCommand(id: "view.editPath", title: String(localized: "Edit Path"), symbol: "character.cursor.ibeam", category: .view,
@@ -181,6 +185,13 @@ enum CommandRegistry {
         AppCommand(id: "tools.terminal", title: String(localized: "Open in Terminal"), symbol: "terminal", category: .tools) { $0.openInTerminal() },
         AppCommand(id: "tools.cleanFolder", title: String(localized: "Clean Folder…"), symbol: "sparkles", category: .tools) {
             $0.isShowingCleanup = true
+        },
+        AppCommand(id: "tools.organize", title: String(localized: "Organize Folder…"), symbol: "tray.2", category: .tools,
+                   isEnabled: { $0.model.items.contains { !$0.isDirectory } && !$0.model.isShowingSearchResults }) {
+                       $0.isShowingOrganize = true
+                   },
+        AppCommand(id: "tools.compare", title: String(localized: "Compare with Folder…"), symbol: "arrow.left.arrow.right", category: .tools) {
+            $0.isShowingCompare = true
         },
         AppCommand(id: "tools.exportListing", title: String(localized: "Export Directory Listing…"), symbol: "list.bullet.rectangle", category: .tools,
                    isEnabled: { !$0.model.displayed.isEmpty }) { $0.exportListing() },

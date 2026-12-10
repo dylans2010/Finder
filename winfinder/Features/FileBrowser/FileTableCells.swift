@@ -4,12 +4,16 @@ extension NSUserInterfaceItemIdentifier {
     static let nameColumn = NSUserInterfaceItemIdentifier(FileSort.Key.name.rawValue)
     static let dateColumn = NSUserInterfaceItemIdentifier(FileSort.Key.dateModified.rawValue)
     static let sizeColumn = NSUserInterfaceItemIdentifier(FileSort.Key.size.rawValue)
+    static let kindColumn = NSUserInterfaceItemIdentifier(FileSort.Key.kind.rawValue)
 }
 
 /// Icon, name and (for search results) the containing folder.
 final class FileNameCellView: NSTableCellView {
     private let detailField = NSTextField(labelWithString: "")
-    private var fillConstraint: NSLayoutConstraint!
+    /// Active when there is no detail text: the name fills the cell.
+    private var nameOnlyConstraints: [NSLayoutConstraint] = []
+    /// Active when the detail text is shown after the name.
+    private var detailConstraints: [NSLayoutConstraint] = []
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -32,7 +36,11 @@ final class FileNameCellView: NSTableCellView {
         }
         imageView = icon
         textField = name
-        fillConstraint = name.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2)
+        nameOnlyConstraints = [name.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2)]
+        detailConstraints = [
+            detailField.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 8),
+            detailField.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+        ]
         NSLayoutConstraint.activate([
             icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
             icon.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -41,8 +49,6 @@ final class FileNameCellView: NSTableCellView {
             name.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 6),
             name.centerYAnchor.constraint(equalTo: centerYAnchor),
             name.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -2),
-            detailField.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 8),
-            detailField.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
             detailField.firstBaselineAnchor.constraint(equalTo: name.firstBaselineAnchor),
         ])
     }
@@ -56,7 +62,9 @@ final class FileNameCellView: NSTableCellView {
         detailField.stringValue = item.relativePath ?? ""
         let showsDetail = item.relativePath != nil
         detailField.isHidden = !showsDetail
-        fillConstraint.isActive = !showsDetail
+        // The two layouts contradict each other, so only one set is ever active.
+        NSLayoutConstraint.deactivate(showsDetail ? nameOnlyConstraints : detailConstraints)
+        NSLayoutConstraint.activate(showsDetail ? detailConstraints : nameOnlyConstraints)
         setAccessibilityLabel(item.displayName)
     }
 }

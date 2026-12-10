@@ -36,6 +36,14 @@ nonisolated enum FileIntelligence {
     }
 
     static var availability: Availability {
+        if UserDefaults.standard.object(forKey: PreferenceKey.intelligenceEnabled) as? Bool == false {
+            return .unavailable(String(localized: "Intelligence is turned off in Win Finder settings."))
+        }
+        return systemAvailability
+    }
+
+    /// What the system reports, regardless of the app setting.
+    static var systemAvailability: Availability {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             switch SystemLanguageModel.default.availability {
@@ -168,6 +176,32 @@ nonisolated enum FileIntelligence {
         let summary = reply.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !summary.isEmpty else { throw Failure.unusableSuggestion }
         return summary
+    }
+
+    /// Up to five short tags describing the file. The caller shows them; nothing is applied here.
+    @concurrent
+    static func suggestTags(for url: URL) async throws -> [String] {
+        let context = await context(for: url)
+        guard context.hasContent else { throw Failure.nothingToAnalyze }
+        let reply = try await respond(to: """
+            Suggest three to five short tags (one or two words each) for this file. \
+            Reply with the tags only, separated by commas.
+
+            \(describe(context))
+            """)
+        let tags = sanitizedTags(from: reply)
+        guard !tags.isEmpty else { throw Failure.unusableSuggestion }
+        return tags
+    }
+
+    /// Reduces raw model output to at most five plain, short tag names.
+    static func sanitizedTags(from reply: String) -> [String] {
+        let firstLine = reply.components(separatedBy: .newlines).first { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? ""
+        return FileTags.parse(firstLine)
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "\"'`#.").union(.whitespaces)) }
+            .filter { !$0.isEmpty && $0.count <= 30 && !$0.contains("/") }
+            .prefix(5)
+            .map { $0 }
     }
 
     private static func respond(to prompt: String) async throws -> String {

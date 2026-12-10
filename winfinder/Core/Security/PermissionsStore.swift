@@ -2,7 +2,7 @@ import AppKit
 import Observation
 import OSLog
 
-enum PermissionStatus: Equatable {
+nonisolated enum PermissionStatus: Equatable, Sendable {
     case granted
     case denied
     /// macOS offers no API for this; nothing observable settles it either way.
@@ -12,7 +12,7 @@ enum PermissionStatus: Equatable {
 }
 
 /// A folder macOS guards with its own privacy prompt (Files and Folders).
-struct ProtectedFolder: Identifiable, Hashable {
+nonisolated struct ProtectedFolder: Identifiable, Hashable, Sendable {
     let directory: FileManager.SearchPathDirectory
     let symbol: String
 
@@ -41,9 +41,10 @@ final class PermissionsStore {
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var activation: Task<Void, Never>?
+    @ObservationIgnored private var recheckTask: Task<Void, Never>?
 
     /// Locations readable only with Full Disk Access. They never trigger a prompt.
-    private static let fullDiskAccessProbes = [
+    private nonisolated static let fullDiskAccessProbes = [
         "Library/Safari", "Library/Mail", "Library/Messages", "Library/Application Support/com.apple.TCC",
     ]
 
@@ -67,20 +68,50 @@ final class PermissionsStore {
         folderStatus[folder.id] ?? .notRequested
     }
 
+    private var requestedFolderIDs: Set<Int> {
+        Set(defaults.array(forKey: PreferenceKey.requestedFolderPermissions) as? [Int] ?? [])
+    }
+
+    /// Re-probes in the background. A probe can block for as long as a system
+    /// consent prompt stays on screen, so it must never run on the main actor.
     func recheck() {
-        fullDiskAccess = Self.probeFullDiskAccess()
-        let requested = Set(defaults.array(forKey: PreferenceKey.requestedFolderPermissions) as? [Int] ?? [])
-        for folder in ProtectedFolder.all where requested.contains(Int(folder.id)) || fullDiskAccess == .granted {
-            folderStatus[folder.id] = Self.probe(folder)
+        let requested = requestedFolderIDs
+        recheckTask?.cancel()
+        recheckTask = Task { [weak self] in
+            let snapshot = await Self.probeAll(requested: requested)
+            guard let self, !Task.isCancelled else { return }
+            self.fullDiskAccess = snapshot.fullDiskAccess
+            self.folderStatus.merge(snapshot.folders) { _, new in new }
         }
     }
 
     /// Tries to read the folder. The first attempt makes macOS ask the user.
     func request(_ folder: ProtectedFolder) {
-        var requested = Set(defaults.array(forKey: PreferenceKey.requestedFolderPermissions) as? [Int] ?? [])
-        requested.insert(Int(folder.id))
-        defaults.set(requested.sorted(), forKey: PreferenceKey.requestedFolderPermissions)
-        folderStatus[folder.id] = Self.probe(folder)
+        defaults.set(requestedFolderIDs.union([Int(folder.id)]).sorted(), forKey: PreferenceKey.requestedFolderPermissions)
+        Task { [weak self] in
+            let status = await Self.probeInBackground(folder)
+            self?.folderStatus[folder.id] = status
+        }
+    }
+
+    private struct Snapshot: Sendable {
+        var fullDiskAccess: PermissionStatus
+        var folders: [ProtectedFolder.ID: PermissionStatus]
+    }
+
+    @concurrent
+    private nonisolated static func probeAll(requested: Set<Int>) async -> Snapshot {
+        var snapshot = Snapshot(fullDiskAccess: probeFullDiskAccess(), folders: [:])
+        // With Full Disk Access nothing prompts, so every folder can be checked.
+        for folder in ProtectedFolder.all where requested.contains(Int(folder.id)) || snapshot.fullDiskAccess == .granted {
+            snapshot.folders[folder.id] = probe(folder)
+        }
+        return snapshot
+    }
+
+    @concurrent
+    private nonisolated static func probeInBackground(_ folder: ProtectedFolder) async -> PermissionStatus {
+        probe(folder)
     }
 
     /// Records the outcome of a real listing made while browsing.
@@ -106,7 +137,7 @@ final class PermissionsStore {
         }
     }
 
-    private static func probe(_ folder: ProtectedFolder) -> PermissionStatus {
+    private nonisolated static func probe(_ folder: ProtectedFolder) -> PermissionStatus {
         guard let url = folder.url else { return .unknown }
         do {
             _ = try FileManager.default.contentsOfDirectory(atPath: url.path)
@@ -116,7 +147,7 @@ final class PermissionsStore {
         }
     }
 
-    private static func probeFullDiskAccess() -> PermissionStatus {
+    private nonisolated static func probeFullDiskAccess() -> PermissionStatus {
         let home = FileManager.default.homeDirectoryForCurrentUser
         var sawSuccess = false
         for relativePath in fullDiskAccessProbes {

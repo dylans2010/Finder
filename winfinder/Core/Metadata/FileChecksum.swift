@@ -27,6 +27,17 @@ nonisolated enum FileChecksum {
         }
     }
 
+    /// Synchronous SHA-256 for callers already running in the background.
+    static func sha256(of url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
     private static func digest<H: HashFunction>(_ hasher: H, _ handle: FileHandle) throws -> String {
         var hasher = hasher
         while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {

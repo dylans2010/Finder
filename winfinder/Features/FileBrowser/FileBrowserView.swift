@@ -3,21 +3,32 @@ import SwiftUI
 /// The detail column: path bar, file list and status bar, plus the window's dialogs.
 struct FileBrowserView: View {
     @Bindable var session: BrowserSession
+    @AppStorage(PreferenceKey.showPathBar) private var showPathBar = true
+    @AppStorage(PreferenceKey.showStatusBar) private var showStatusBar = true
     private var model: FileExplorerModel { session.model }
 
     var body: some View {
         VStack(spacing: 0) {
-            PathBar(session: session)
-            Divider()
+            if showPathBar {
+                PathBar(session: session)
+                Divider()
+            }
             if let failure = model.loadFailure {
                 // No table here: an unreadable folder must not look like an empty one.
                 FolderFailureView(failure: failure, session: session)
             } else {
-                FileTableView(session: session)
-                    .overlay { emptyState }
+                Group {
+                    switch session.viewMode {
+                    case .list: FileTableView(session: session)
+                    case .icons: FileIconGridView(session: session)
+                    }
+                }
+                .overlay { emptyState }
             }
-            Divider()
-            StatusBar(model: model)
+            if showStatusBar {
+                Divider()
+                StatusBar(model: model)
+            }
         }
         .alert(newItemTitle, isPresented: isPresenting(\.isNewItem)) {
             TextField(newItemTitle, text: $session.newItemName)

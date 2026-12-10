@@ -1,47 +1,34 @@
 import SwiftUI
 
-/// The window toolbar. It is a native customizable toolbar: View ▸ Customize
-/// Toolbar… lets the user add, remove and reorder these items, and the system
-/// persists the arrangement. Buttons run commands from `CommandRegistry`.
-struct BrowserToolbar: CustomizableToolbarContent {
+/// The window toolbar. Buttons run commands from `CommandRegistry`.
+///
+/// It is deliberately not a customizable (`toolbar(id:)`) toolbar: with one,
+/// AppKit throws while inserting items as soon as a second browser window or tab
+/// opens, because every window's toolbar shares one configuration.
+struct BrowserToolbar: ToolbarContent {
     let session: BrowserSession
     @Environment(\.openSettings) private var openSettings
-    @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
 
     private var model: FileExplorerModel { session.model }
 
-    var body: some CustomizableToolbarContent {
-        // Shown by default.
-        ToolbarItem(id: "back", placement: .navigation) { commandButton("go.back") }
-        ToolbarItem(id: "forward", placement: .navigation) { commandButton("go.forward") }
-        ToolbarItem(id: "up", placement: .navigation) { commandButton("go.up") }
-        ToolbarItem(id: "new") { newMenu }
-        ToolbarItem(id: "sort") { sortMenu }
-        ToolbarItem(id: "actions") { actionsMenu }
-        ToolbarItem(id: "inspector") { commandButton("view.inspector") }
-
-        // Available in Customize Toolbar….
-        Group {
-            ToolbarItem(id: "newTab", showsByDefault: false) { commandButton("file.newTab") }
-            ToolbarItem(id: "newFolder", showsByDefault: false) { commandButton("file.newFolder") }
-            ToolbarItem(id: "newFile", showsByDefault: false) { commandButton("file.newFile") }
-            ToolbarItem(id: "goToFolder", showsByDefault: false) { commandButton("go.folder") }
-            ToolbarItem(id: "refresh", showsByDefault: false) { commandButton("view.refresh") }
-            ToolbarItem(id: "quickLook", showsByDefault: false) { commandButton("file.quickLook") }
-            ToolbarItem(id: "getInfo", showsByDefault: false) { commandButton("file.getInfo") }
-        }
-        Group {
-            ToolbarItem(id: "duplicate", showsByDefault: false) { commandButton("file.duplicate") }
-            ToolbarItem(id: "rename", showsByDefault: false) { commandButton("file.rename") }
-            ToolbarItem(id: "trash", showsByDefault: false) { commandButton("file.trash") }
-            ToolbarItem(id: "copyPath", showsByDefault: false) { commandButton("edit.copyPath") }
-            ToolbarItem(id: "terminal", showsByDefault: false) { commandButton("tools.terminal") }
-            ToolbarItem(id: "commandPalette", showsByDefault: false) { commandButton("tools.commandPalette") }
-            ToolbarItem(id: "hiddenFiles", showsByDefault: false) {
-                Toggle(String(localized: "Show Hidden Files"), systemImage: "eye.slash", isOn: $showHiddenFiles)
-                    .help(String(localized: "Show Hidden Files"))
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .navigation) { commandButton("go.back") }
+        ToolbarItem(placement: .navigation) { commandButton("go.forward") }
+        ToolbarItem(placement: .navigation) { commandButton("go.up") }
+        ToolbarItem {
+            @Bindable var session = session
+            Picker(String(localized: "View"), selection: $session.viewMode) {
+                ForEach(BrowserViewMode.allCases) { mode in
+                    Label(mode.title, systemImage: mode.symbol).tag(mode)
+                }
             }
+            .pickerStyle(.segmented)
+            .help(String(localized: "Show items as a list or as icons"))
         }
+        ToolbarItem { newMenu }
+        ToolbarItem { sortMenu }
+        ToolbarItem { actionsMenu }
+        ToolbarItem { commandButton("view.inspector") }
     }
 
     @ViewBuilder
@@ -71,6 +58,7 @@ struct BrowserToolbar: CustomizableToolbarContent {
                 Text("Name").tag(FileSort.Key.name)
                 Text("Date Modified").tag(FileSort.Key.dateModified)
                 Text("Size").tag(FileSort.Key.size)
+                Text("Kind").tag(FileSort.Key.kind)
             }
             .pickerStyle(.inline)
             Picker(String(localized: "Order"), selection: $model.sort.ascending) {

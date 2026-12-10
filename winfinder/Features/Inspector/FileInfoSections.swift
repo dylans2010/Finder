@@ -5,6 +5,7 @@ import SwiftUI
 /// Everything is loaded off the main actor and reloaded when `url` changes.
 struct FileInfoSections: View {
     let url: URL
+    @Environment(BrowserSession.self) private var session: BrowserSession?
 
     @State private var details: FileDetails?
     @State private var loadError: String?
@@ -23,6 +24,7 @@ struct FileInfoSections: View {
                     || !details.mediaMetadata.isEmpty {
                     moreInfo(details)
                 }
+                if let preview = details.textPreview { textPreview(preview) }
                 permissions(details)
                 if !details.isDirectory {
                     ChecksumSection(url: url)
@@ -163,6 +165,24 @@ struct FileInfoSections: View {
                 details.isWritable ? String(localized: "Write") : nil,
                 details.isExecutable ? (details.isDirectory ? String(localized: "Open") : String(localized: "Execute")) : nil,
             ].compactMap { $0 }.joined(separator: ", "))
+            if let acl = details.accessControlList {
+                LabeledContent(String(localized: "Access Control")) {
+                    Text(acl).font(.caption.monospaced()).textSelection(.enabled).multilineTextAlignment(.trailing)
+                }
+            }
+            if session != nil, details.posixPermissions != nil {
+                PermissionEditor(url: url, currentMode: details.posixPermissions ?? 0) { await load() }
+            }
+        }
+    }
+
+    private func textPreview(_ text: String) -> some View {
+        Section(String(localized: "Preview")) {
+            Text(text)
+                .font(.caption.monospaced())
+                .lineLimit(12)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -255,6 +275,49 @@ private struct ChecksumSection: View {
                 errorMessage = error.localizedDescription
             }
             isComputing = false
+        }
+    }
+}
+
+/// Changes an item's POSIX mode. Shown only in a browser window, and applied
+/// only after the user confirms the exact change.
+private struct PermissionEditor: View {
+    let url: URL
+    let currentMode: Int
+    let onChange: () async -> Void
+    @Environment(BrowserSession.self) private var session: BrowserSession?
+    @State private var text = ""
+    @State private var isConfirming = false
+
+    private var newMode: Int? {
+        guard (3...4).contains(text.count), let mode = Int(text, radix: 8) else { return nil }
+        return mode
+    }
+
+    var body: some View {
+        LabeledContent(String(localized: "Change Mode")) {
+            HStack {
+                TextField(String(localized: "Mode"), text: $text, prompt: Text(verbatim: String(currentMode & 0o777, radix: 8)))
+                    .labelsHidden()
+                    .frame(width: 60)
+                    .font(.body.monospaced())
+                Button(String(localized: "Apply")) { isConfirming = true }
+                    .disabled(newMode == nil || newMode == currentMode & 0o7777)
+            }
+        }
+        .confirmationDialog(
+            String(format: String(localized: "Change permissions of “%@” to %@?"), url.lastPathComponent, text),
+            isPresented: $isConfirming, titleVisibility: .visible
+        ) {
+            Button(String(localized: "Change Permissions")) {
+                guard let newMode, let session else { return }
+                session.model.setPermissions(newMode, of: url)
+                text = ""
+                Task { await onChange() }
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: {
+            Text("Enter an octal mode such as 644 or 755. This changes who can read, write and run the item.")
         }
     }
 }

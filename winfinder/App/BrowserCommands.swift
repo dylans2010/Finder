@@ -31,7 +31,7 @@ struct BrowserCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
-            CommandMenuItems(ids: ["view.inspector", "view.editPath", "view.refresh"], session: session)
+            CommandMenuItems(ids: ["view.asList", "view.asIcons", "", "view.inspector", "view.editPath", "view.refresh"], session: session)
             Toggle(String(localized: "Show Hidden Files"), isOn: $showHiddenFiles)
                 .keyboardShortcut(".", modifiers: [.command, .shift])
             Divider()
@@ -46,7 +46,7 @@ struct BrowserCommands: Commands {
         }
 
         CommandMenu(String(localized: "Tools")) {
-            CommandMenuItems(ids: ["tools.commandPalette", "", "tools.cleanFolder", "tools.exportListing", "", "tools.terminal", "tools.favorite", "tools.templates"], session: session)
+            CommandMenuItems(ids: ["tools.commandPalette", "", "tools.cleanFolder", "tools.organize", "tools.compare", "tools.exportListing", "", "tools.terminal", "tools.favorite", "tools.templates"], session: session)
         }
     }
 

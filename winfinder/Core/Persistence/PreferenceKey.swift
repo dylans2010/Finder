@@ -15,6 +15,13 @@ nonisolated enum PreferenceKey {
     static let favoriteFolders = "winfinder.favoriteFolders"
     static let terminalApplication = "winfinder.terminalApplication"
     static let recentCommands = "winfinder.recentCommands"
+    static let intelligenceEnabled = "winfinder.intelligenceEnabled"
+    static let appearance = "winfinder.appearance"
+    static let showPathBar = "winfinder.showPathBar"
+    static let showStatusBar = "winfinder.showStatusBar"
+    static let defaultViewMode = "winfinder.defaultViewMode"
+    static let iconSize = "winfinder.iconSize"
+    static let largeFileThresholdMB = "winfinder.largeFileThresholdMB"
     static let favoritesExpanded = "winfinder.sidebar.favoritesExpanded"
     static let locationsExpanded = "winfinder.sidebar.locationsExpanded"
     static let devicesExpanded = "winfinder.sidebar.devicesExpanded"
@@ -25,5 +32,6 @@ nonisolated enum PreferenceKey {
         static let currentPath = "winfinder.currentPath"
         static let sidebarVisible = "winfinder.sidebarVisible"
         static let inspectorVisible = "winfinder.inspectorVisible"
+        static let viewMode = "winfinder.viewMode"
     }
 }

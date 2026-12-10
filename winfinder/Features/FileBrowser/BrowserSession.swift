@@ -40,6 +40,10 @@ final class BrowserSession {
     var isShowingBatchRename = false
     var isShowingCleanup = false
     var isShowingTags = false
+    var isShowingOrganize = false
+    var isShowingCompare = false
+    /// Per window (and so per tab); new windows start in the preferred mode.
+    var viewMode = BrowserViewMode.preferred
     /// Set by the window's view: SwiftUI's window-opening actions exist only there.
     @ObservationIgnored var openBrowserWindow: (() -> Void)?
     @ObservationIgnored var openInfoWindow: ((URL) -> Void)?

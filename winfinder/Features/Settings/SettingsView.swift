@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum SettingsTab: String {
-    case general, permissions, extensions
+    case general, appearance, intelligence, permissions, extensions
 
     /// Chooses the tab shown the next time the Settings window opens.
     static func select(_ tab: SettingsTab) {
@@ -18,6 +18,12 @@ struct SettingsView: View {
             GeneralSettingsView()
                 .tabItem { Label(String(localized: "General"), systemImage: "gearshape") }
                 .tag(SettingsTab.general)
+            AppearanceSettingsView()
+                .tabItem { Label(String(localized: "Appearance"), systemImage: "paintbrush") }
+                .tag(SettingsTab.appearance)
+            IntelligenceSettingsView()
+                .tabItem { Label(String(localized: "Intelligence"), systemImage: "sparkles") }
+                .tag(SettingsTab.intelligence)
             PermissionsSettingsView()
                 .tabItem { Label(String(localized: "Permissions"), systemImage: "lock.shield") }
                 .tag(SettingsTab.permissions)
@@ -74,5 +80,79 @@ private struct GeneralSettingsView: View {
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url { terminalPath = url.path }
+    }
+}
+
+private struct AppearanceSettingsView: View {
+    @AppStorage(PreferenceKey.appearance) private var appearance = AppAppearance.system
+    @AppStorage(PreferenceKey.defaultViewMode) private var defaultViewMode = BrowserViewMode.list
+    @AppStorage(PreferenceKey.iconSize) private var iconSize = 64.0
+    @AppStorage(PreferenceKey.showPathBar) private var showPathBar = true
+    @AppStorage(PreferenceKey.showStatusBar) private var showStatusBar = true
+
+    var body: some View {
+        Form {
+            Section {
+                Picker(String(localized: "Appearance"), selection: $appearance) {
+                    ForEach(AppAppearance.allCases) { Text($0.title).tag($0) }
+                }
+                .onChange(of: appearance) { _, appearance in appearance.apply() }
+            }
+            Section {
+                Picker(String(localized: "New Windows Show Items"), selection: $defaultViewMode) {
+                    ForEach(BrowserViewMode.allCases) { Text($0.title).tag($0) }
+                }
+                Slider(value: $iconSize, in: 32...128, step: 16) {
+                    Text("Icon Size")
+                } minimumValueLabel: {
+                    Image(systemName: "square.grid.3x3").accessibilityHidden(true)
+                } maximumValueLabel: {
+                    Image(systemName: "square.grid.2x2").accessibilityHidden(true)
+                }
+            }
+            Section {
+                Toggle(String(localized: "Show Path Bar"), isOn: $showPathBar)
+                Toggle(String(localized: "Show Status Bar"), isOn: $showStatusBar)
+            }
+        }
+        .formStyle(.grouped)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct IntelligenceSettingsView: View {
+    @AppStorage(PreferenceKey.intelligenceEnabled) private var isEnabled = true
+    @AppStorage(PreferenceKey.largeFileThresholdMB) private var largeFileThreshold = 100
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(String(localized: "Offer On-Device Suggestions"), isOn: $isEnabled)
+                LabeledContent(String(localized: "Model")) {
+                    switch FileIntelligence.systemAvailability {
+                    case .available:
+                        Label(String(localized: "Available"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    case .unavailable(let reason):
+                        Text(reason).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    }
+                }
+            } footer: {
+                Text("Suggest Name, Summarize and Suggest Tags in the inspector run on this Mac using Apple Intelligence. File contents are not sent anywhere. Suggestions can be wrong; review them before applying.")
+            }
+            Section {
+                Picker(String(localized: "Treat Files as Large From"), selection: $largeFileThreshold) {
+                    Text(verbatim: "50 MB").tag(50)
+                    Text(verbatim: "100 MB").tag(100)
+                    Text(verbatim: "500 MB").tag(500)
+                    Text(verbatim: "1 GB").tag(1024)
+                }
+            } header: {
+                Text("Clean Folder")
+            } footer: {
+                Text("Clean Folder never uses the model and never removes anything by itself.")
+            }
+        }
+        .formStyle(.grouped)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

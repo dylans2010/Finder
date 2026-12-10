@@ -18,7 +18,7 @@
   Path (`Option+Cmd+C`) in seven formats, Share, Open in Terminal.
 - New File from Template: 13 built-in templates plus any files in
   `~/Library/Application Support/Win Finder/Templates`.
-- Favorite folders in the sidebar; customizable toolbar (View ▸ Customize Toolbar…).
+- Favorite folders in the sidebar.
 
 ### Commands, tabs and inspection
 - Central command registry: menus, toolbar buttons, the context menu and the new
@@ -36,7 +36,30 @@
   Path (`Option+Cmd+C`) in seven formats, Share, Open in Terminal.
 - New File from Template: 13 built-in templates plus any files in
   `~/Library/Application Support/Win Finder/Templates`.
-- Favorite folders in the sidebar; customizable toolbar (View ▸ Customize Toolbar…).
+- Favorite folders in the sidebar.
+
+### Fixes to unreleased work
+- Opening a second window or tab crashed the app: the customizable toolbar
+  introduced earlier made AppKit throw while inserting items. The toolbar is no
+  longer customizable and Customize Toolbar… is gone.
+- The app could hang at launch with no window while a system privacy prompt was
+  pending, because permission checks ran on the main thread. They now run in the
+  background.
+- The file list logged an unsatisfiable-constraint error for every row.
+
+### Views, organizing and settings
+- Icon view (`Cmd+2`; list is `Cmd+1`) with Quick Look thumbnails, per window,
+  with a default and icon size in Settings ▸ Appearance.
+- Optional Kind column and sort; show or hide Date Modified, Size and Kind from
+  the column header's context menu.
+- Organize Folder…: sorts loose files into subfolders by kind or by month, after
+  showing where each file will go. Nothing is overwritten.
+- Compare with Folder…: files only in one folder, files that differ, by content.
+- Inspector: text preview, access-control entries, permission mode editing with
+  confirmation, and Suggest Tags.
+- Settings: Appearance (light/dark/system, default view, icon size, path bar and
+  status bar visibility) and Intelligence (on/off, model status, large-file size
+  for Clean Folder).
 
 ### Tools and on-device intelligence
 - Rename Items…: replace text, name-and-number, or change case, with a preview
@@ -105,7 +128,7 @@
 - Split the 900-line model and 950-line view into feature folders
   (see `docs/architecture.md`); adopt the Swift 6 language mode.
 - Replace `print` debugging and `NSError` literals with unified logging and typed errors.
-- 62 regression tests (was 17). Remove the unused custom drag type, stray icon
+- 71 regression tests (was 17). Remove the unused custom drag type, stray icon
   sources, Xcode user data and template UI tests.
 - The window subtitle no longer shows the app version (see About Win Finder).
 

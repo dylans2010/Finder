@@ -70,7 +70,10 @@ struct FolderCleanupView: View {
             folder = session.model.currentURL
             let folder = folder
             task = Task {
-                let result = await FolderAnalysis.analyze(folder)
+                var options = FolderAnalysis.Options()
+                let megabytes = UserDefaults.standard.integer(forKey: PreferenceKey.largeFileThresholdMB)
+                if megabytes > 0 { options.largeFileThreshold = Int64(megabytes) * 1024 * 1024 }
+                let result = await FolderAnalysis.analyze(folder, options: options)
                 if !Task.isCancelled { candidates = result ?? [] }
             }
         }

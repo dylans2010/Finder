@@ -1,6 +1,7 @@
 import AppKit
 import Quartz
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The file list: a native `NSTableView`, which provides row reuse for large
 /// folders, type-to-select, multi-row drag and drop, sort indicators and inline
@@ -77,6 +78,7 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
     private var isApplyingModelState = false
     private var isObserving = false
     private var editingURL: URL?
+    private var kindDescriptions: [String: String] = [:]
 
     init(session: BrowserSession) {
         self.session = session
@@ -106,6 +108,12 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
         let size = column(.sizeColumn, title: String(localized: "Size"), width: 90, minWidth: 60)
         size.headerCell.alignment = .right
         table.addTableColumn(size)
+        let kind = column(.kindColumn, title: String(localized: "Kind"), width: 140, minWidth: 80)
+        kind.isHidden = true   // optional; shown from the header's context menu
+        table.addTableColumn(kind)
+        let headerMenu = NSMenu()
+        headerMenu.delegate = self
+        table.headerView?.menu = headerMenu
         table.autosaveName = PreferenceKey.fileTableAutosave
         table.autosaveTableColumns = true
 
@@ -213,8 +221,12 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
             return cell
         }
         let cell = reusableCell(identifier, in: tableView) { FileDetailCellView() }
+        cell.textField?.alignment = .natural
+        cell.textField?.font = .systemFont(ofSize: NSFont.systemFontSize)
         if identifier == .dateColumn {
             cell.textField?.stringValue = item.modificationDate.formatted(date: .numeric, time: .shortened)
+        } else if identifier == .kindColumn {
+            cell.textField?.stringValue = kindDescription(for: item)
         } else {
             cell.textField?.alignment = .right
             cell.textField?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
@@ -364,8 +376,35 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
 
     // MARK: - Context menu
 
+    /// "PDF document", "Folder"…, cached per extension.
+    private func kindDescription(for item: FileItem) -> String {
+        if item.isDirectory { return String(localized: "Folder") }
+        let ext = item.url.pathExtension.lowercased()
+        if let cached = kindDescriptions[ext] { return cached }
+        let description = UTType(filenameExtension: ext)?.localizedDescription ?? String(localized: "Document")
+        kindDescriptions[ext] = description
+        return description
+    }
+
+    /// The header menu shows or hides the optional columns; the table persists the choice.
+    private func populateHeaderMenu(_ menu: NSMenu, for tableView: NSTableView) {
+        menu.removeAllItems()
+        for column in tableView.tableColumns where column.identifier != .nameColumn {
+            let item = NSMenuItem.action(column.title) { [weak tableView] in
+                column.isHidden.toggle()
+                tableView?.sizeToFit()
+            }
+            item.state = column.isHidden ? .off : .on
+            menu.addItem(item)
+        }
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         guard let tableView else { return }
+        if menu === tableView.headerView?.menu {
+            populateHeaderMenu(menu, for: tableView)
+            return
+        }
         let clicked = tableView.clickedRow
         if rows.indices.contains(clicked) {
             // Right-clicking outside the selection selects the clicked row, as in Finder.

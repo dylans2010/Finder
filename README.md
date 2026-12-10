@@ -40,10 +40,10 @@ Win Finder fixes that. It's a native macOS file manager built around the workflo
 - **AirDrop** from right-click — share any file directly without opening Finder.
 - **Tabs, Go menu and Command Palette** — native window tabs (`Cmd+T`), a Go menu with Go to Folder (`Shift+Cmd+G`), and a palette of every command (`Shift+Cmd+P`).
 - **Inspector and Get Info** — metadata, permissions, folder totals and checksums (`Option+Cmd+I`, `Cmd+I`); Quick Look with Space.
-- **Templates and favorites** — New File from Template (built-in and your own), favorite folders in the sidebar, customizable toolbar.
+- **Templates and favorites** — New File from Template (built-in and your own), favorite folders in the sidebar.
 - **Tabs, Go menu and Command Palette** — native window tabs (`Cmd+T`), a Go menu with Go to Folder (`Shift+Cmd+G`), and a palette of every command (`Shift+Cmd+P`).
 - **Inspector and Get Info** — metadata, permissions, folder totals and checksums (`Option+Cmd+I`, `Cmd+I`); Quick Look with Space.
-- **Templates and favorites** — New File from Template (built-in and your own), favorite folders in the sidebar, customizable toolbar.
+- **Templates and favorites** — New File from Template (built-in and your own), favorite folders in the sidebar.
 - **Permissions you control** — a first-launch guide and **Settings → Permissions** explain what macOS protects and show what Win Finder can currently read. A folder it can't open says why and offers Grant Access or System Settings instead of looking empty. Details in [docs/permissions.md](docs/permissions.md).
 - **Hidden files** — toggle with `Shift+Cmd+.`.
 - **Real-time file system monitoring** — the list updates automatically when files change on disk.

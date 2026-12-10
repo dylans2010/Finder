@@ -8,6 +8,7 @@ struct IntelligenceSection: View {
 
     @State private var suggestedName: String?
     @State private var summary: String?
+    @State private var suggestedTags: [String]?
     @State private var errorMessage: String?
     @State private var isWorking = false
     @State private var task: Task<Void, Never>?
@@ -28,6 +29,7 @@ struct IntelligenceSection: View {
                     HStack {
                         Button(String(localized: "Suggest Name")) { run { suggestedName = try await FileIntelligence.suggestName(for: url) } }
                         Button(String(localized: "Summarize")) { run { summary = try await FileIntelligence.summarize(url) } }
+                        Button(String(localized: "Suggest Tags")) { run { suggestedTags = try await FileIntelligence.suggestTags(for: url) } }
                     }
                 }
                 if let suggestedName {
@@ -43,6 +45,10 @@ struct IntelligenceSection: View {
                             Button(String(localized: "Rename")) { apply(suggestedName, in: session) }
                         }
                     }
+                }
+                if let suggestedTags {
+                    LabeledContent(String(localized: "Suggested Tags"), value: suggestedTags.joined(separator: ", "))
+                    Button(String(localized: "Add Tags")) { addTags(suggestedTags) }
                 }
                 if let summary {
                     Text(summary).textSelection(.enabled)
@@ -65,6 +71,7 @@ struct IntelligenceSection: View {
         isWorking = false
         suggestedName = nil
         summary = nil
+        suggestedTags = nil
         errorMessage = nil
     }
 
@@ -76,6 +83,16 @@ struct IntelligenceSection: View {
             catch is CancellationError { return }
             catch { if !Task.isCancelled { errorMessage = error.localizedDescription } }
             if !Task.isCancelled { isWorking = false }
+        }
+    }
+
+    /// Adds the suggested tags to the file's existing ones.
+    private func addTags(_ tags: [String]) {
+        do {
+            try FileTags.setTags(FileTags.parse((FileTags.tags(of: url) + tags).joined(separator: ",")), on: url)
+            suggestedTags = nil
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 

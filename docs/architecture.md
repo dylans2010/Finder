@@ -90,7 +90,14 @@ Views and models run on the main actor. Blocking work does not:
 
 Folder changes arrive through FSEvents (`DirectoryWatcher`); nothing polls.
 
-## File list
+## File list and icon view
+
+Each window shows its folder as a list or as icons (`BrowserViewMode`, stored per
+window). The icon view (`FileIconGridView`) is a lazy SwiftUI grid: only visible
+cells exist, and each loads a Quick Look thumbnail into a bounded cache. Its
+context menu is the same AppKit menu as the list's, shown through
+`RightClickCatcher`.
+
 
 The list is an `NSTableView` wrapped in `FileTableView`, not SwiftUI's `Table`:
 it gives row reuse for large folders, native type-select, inline editing,

@@ -470,6 +470,23 @@ final class FileExplorerModel {
         reload()
     }
 
+    /// Changes the POSIX permission bits (e.g. 0o644) of an item.
+    func setPermissions(_ mode: Int, of url: URL) {
+        do { try FileManager.default.setAttributes([.posixPermissions: mode & 0o7777], ofItemAtPath: url.path) }
+        catch { reportError(error, path: url.path) }
+    }
+
+    /// Sorts loose files into subfolders according to an approved plan.
+    func organize(_ moves: [FolderOrganizer.Move]) {
+        let directory = currentURL
+        Task { [weak self] in
+            let failures = await FolderOrganizer.apply(moves, in: directory)
+            guard let self else { return }
+            failures.forEach { self.report($0) }
+            self.reload()
+        }
+    }
+
     func applyBatchRename(_ changes: [BatchRename.Change]) {
         BatchRename.apply(changes).forEach { report($0) }
         selection = []

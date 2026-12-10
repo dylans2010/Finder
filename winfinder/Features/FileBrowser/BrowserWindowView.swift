@@ -7,6 +7,7 @@ struct BrowserWindowView: View {
     @SceneStorage(PreferenceKey.Scene.currentPath) private var restoredPath: String?
     @SceneStorage(PreferenceKey.Scene.sidebarVisible) private var sidebarVisible = true
     @SceneStorage(PreferenceKey.Scene.inspectorVisible) private var inspectorVisible = false
+    @SceneStorage(PreferenceKey.Scene.viewMode) private var storedViewMode: String?
     @Environment(\.openWindow) private var openWindow
     @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
     @AppStorage(PreferenceKey.didShowPermissionsOnboarding) private var didShowOnboarding = false
@@ -34,7 +35,7 @@ struct BrowserWindowView: View {
                 }
         }
         .navigationTitle(FileManager.default.displayName(atPath: model.currentPath))
-        .toolbar(id: "browser") { BrowserToolbar(session: session) }
+        .toolbar { BrowserToolbar(session: session) }
         .searchable(text: $model.searchText, isPresented: $session.isSearchPresented, placement: .toolbar, prompt: Text("Search"))
         .frame(minWidth: 720, minHeight: 420)
         .focusedSceneValue(session)
@@ -54,6 +55,12 @@ struct BrowserWindowView: View {
         .sheet(isPresented: $session.isShowingCleanup) {
             FolderCleanupView(session: session)
         }
+        .sheet(isPresented: $session.isShowingOrganize) {
+            OrganizeFolderView(session: session)
+        }
+        .sheet(isPresented: $session.isShowingCompare) {
+            CompareFoldersView(session: session)
+        }
         .sheet(isPresented: $session.isShowingTags) {
             TagsEditorView(session: session)
         }
@@ -70,6 +77,7 @@ struct BrowserWindowView: View {
             session.openBrowserWindow = { openWindow(id: WindowID.browser) }
             session.openInfoWindow = { openWindow(id: WindowID.info, value: $0) }
             session.isInspectorPresented = inspectorVisible
+            if let mode = storedViewMode.flatMap(BrowserViewMode.init(rawValue:)) { session.viewMode = mode }
             session.model.showsHiddenFiles = showHiddenFiles
             session.model.start(restoring: restoredPath)
             services.router.register(session)
@@ -79,6 +87,7 @@ struct BrowserWindowView: View {
                 isShowingOnboarding = true
             }
         }
+        .onChange(of: session.viewMode) { _, mode in storedViewMode = mode.rawValue }
         .onChange(of: session.isInspectorPresented) { _, visible in inspectorVisible = visible }
         .onChange(of: showHiddenFiles) { _, show in session.model.showsHiddenFiles = show }
         // Returning from System Settings may have changed what is readable.

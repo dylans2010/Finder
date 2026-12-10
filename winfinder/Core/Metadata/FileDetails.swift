@@ -34,6 +34,10 @@ nonisolated struct FileDetails: Sendable, Equatable {
     var imageMetadata: [String: String] = [:]
     var pdfPageCount: Int?
     var tags: [String] = []
+    /// Access-control entries beyond the POSIX mode, in the system's text form.
+    var accessControlList: String?
+    /// The start of a text file, for a quick look at its contents.
+    var textPreview: String?
     /// Audio and video facts, as label/value pairs in display order.
     var mediaMetadata: [MediaFact] = []
 
@@ -99,6 +103,15 @@ nonisolated struct FileDetails: Sendable, Equatable {
             if type.conforms(to: .audiovisualContent) { details.mediaMetadata = await mediaFacts(for: url) }
         }
         details.tags = FileTags.tags(of: url)
+        details.accessControlList = accessControlList(atPath: url.path)
+        if let type = values.contentType, type.conforms(to: .text), !details.isDirectory,
+           let handle = try? FileHandle(forReadingFrom: url) {
+            defer { try? handle.close() }
+            // A bounded read: never the whole file.
+            let data = (try? handle.read(upToCount: 4096)) ?? Data()
+            let text = String(decoding: data, as: UTF8.self).prefix(1500)
+            if !text.isEmpty { details.textPreview = String(text) }
+        }
         return details
     }
 
@@ -132,6 +145,16 @@ nonisolated struct FileDetails: Sendable, Equatable {
             }
         }
         return facts
+    }
+
+    private static func accessControlList(atPath path: String) -> String? {
+        guard let acl = acl_get_file(path, ACL_TYPE_EXTENDED) else { return nil }
+        defer { acl_free(UnsafeMutableRawPointer(acl)) }
+        guard let text = acl_to_text(acl, nil) else { return nil }
+        defer { acl_free(text) }
+        // The first line is a "!#acl 1" header; the rest are the entries.
+        let entries = String(cString: text).split(separator: "\n").dropFirst().joined(separator: "\n")
+        return entries.isEmpty ? nil : entries
     }
 
     /// The four-character codec code, e.g. "avc1" or "mp4a".

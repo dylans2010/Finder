@@ -108,7 +108,7 @@ enum FileContextMenu {
             menu.addItem(hidden)
             menu.addItem(.separator())
             menu.addItem(copyPath)
-            add("file.getInfo", "tools.terminal", "tools.favorite", "", "tools.cleanFolder", "tools.exportListing")
+            add("file.getInfo", "tools.terminal", "tools.favorite", "", "tools.cleanFolder", "tools.organize", "tools.compare", "tools.exportListing")
         }
 
         let actions = session.extensionActions(for: items)

@@ -20,7 +20,6 @@ struct WinFinderApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             SidebarCommands()
-            ToolbarCommands()
             BrowserCommands()
             ApplicationCommands(updater: appDelegate.updaterController.updater)
         }
