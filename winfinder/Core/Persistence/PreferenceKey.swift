@@ -27,6 +27,7 @@ nonisolated enum PreferenceKey {
     static let devicesExpanded = "winfinder.sidebar.devicesExpanded"
     static let recentsExpanded = "winfinder.sidebar.recentsExpanded"
     static let smartFoldersExpanded = "winfinder.sidebar.smartFoldersExpanded"
+    static let folderToolsCalculateFolderSizes = "winfinder.folderTools.calculateFolderSizes"
 
     /// Per-window values restored by the system (`@SceneStorage`).
     enum Scene {

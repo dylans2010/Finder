@@ -11,9 +11,11 @@ final class AppServices {
     let favorites: FavoriteFolders
     let templates = FileTemplateStore()
     let smartFolders = SmartFolderStore()
+    let folderCustomizations: FolderCustomizationStore
 
     /// Tests pass their own defaults so they never touch the user's preferences.
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, folderCustomizationsFile: URL? = FolderCustomizationStore.defaultFileURL) {
+        folderCustomizations = FolderCustomizationStore(fileURL: folderCustomizationsFile)
         recents = RecentLocations(defaults: defaults)
         extensions = ExtensionStore(defaults: defaults)
         permissions = PermissionsStore(defaults: defaults)
@@ -28,5 +30,6 @@ final class AppServices {
         templates.reload()
         volumes.start()
         extensions.start()
+        Task { [folderCustomizations] in await folderCustomizations.load() }
     }
 }

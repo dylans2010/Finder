@@ -7,6 +7,7 @@ import SwiftUI
 struct BrowserCommands: Commands {
     @FocusedValue(BrowserSession.self) private var session
     @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
+    @AppStorage(PreferenceKey.folderToolsCalculateFolderSizes) private var calculatesFolderSizes = false
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
@@ -35,6 +36,7 @@ struct BrowserCommands: Commands {
             CommandMenuItems(ids: ["view.asList", "view.asIcons", "", "view.inspector", "view.editPath", "view.refresh"], session: session)
             Toggle(String(localized: "Show Hidden Files"), isOn: $showHiddenFiles)
                 .keyboardShortcut(".", modifiers: [.command, .shift])
+            Toggle(String(localized: "Calculate Folder Sizes"), isOn: $calculatesFolderSizes)
             Divider()
         }
 
@@ -47,7 +49,7 @@ struct BrowserCommands: Commands {
         }
 
         CommandMenu(String(localized: "Tools")) {
-            CommandMenuItems(ids: ["tools.commandPalette", "", "tools.newSmartFolder", "", "tools.cleanFolder", "tools.organize", "tools.compare", "tools.exportListing", "", "tools.terminal", "tools.favorite", "tools.templates"], session: session)
+            CommandMenuItems(ids: ["tools.commandPalette", "", "tools.newSmartFolder", "", "tools.cleanFolder", "tools.organize", "tools.compare", "tools.exportListing", "", "tools.findInFolder", "tools.copyFolderStructure", "tools.createFolderStructure", "", "tools.customizeFolder", "tools.setFinderIcon", "tools.removeFinderIcon", "", "tools.terminal", "tools.favorite", "tools.templates"], session: session)
         }
     }
 

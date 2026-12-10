@@ -22,6 +22,7 @@ final class BrowserSession {
     let favorites: FavoriteFolders
     let templates: FileTemplateStore
     let smartFolders: SmartFolderStore
+    let folderCustomizations: FolderCustomizationStore
     @ObservationIgnored let router: WindowRouter
 
     var dialog: BrowserDialog? {
@@ -50,6 +51,9 @@ final class BrowserSession {
         didSet { window?.tab.title = customTabTitle }
     }
     var isShowingCompare = false
+    var folderToolsSheet: FolderToolsSheet?
+    /// Mirrors the View ▸ Calculate Folder Sizes preference.
+    var calculatesFolderSizes = false
     /// Per window (and so per tab); new windows start in the preferred mode.
     var viewMode = BrowserViewMode.preferred
     /// Set by the window's view: SwiftUI's window-opening actions exist only there.
@@ -66,6 +70,7 @@ final class BrowserSession {
         favorites = services.favorites
         templates = services.templates
         smartFolders = services.smartFolders
+        folderCustomizations = services.folderCustomizations
         router = services.router
     }
 

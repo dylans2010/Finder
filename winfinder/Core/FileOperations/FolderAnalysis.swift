@@ -76,24 +76,37 @@ nonisolated enum FolderAnalysis {
             }
         }
 
-        // Only files of equal size can be identical; hash just those.
+        guard let groups = duplicateGroups(filesBySize) else { return nil }
+        for (size, sorted) in groups {
+            // Keep the copy with the shortest path; propose the others.
+            for url in sorted.dropFirst() {
+                candidates.append(Candidate(
+                    url: url, category: .duplicates, size: size,
+                    reason: String(format: String(localized: "Identical to %@"), sorted[0].lastPathComponent)))
+            }
+        }
+        return candidates.sorted { ($0.category.rawValue, $0.url.path) < ($1.category.rawValue, $1.url.path) }
+    }
+
+    /// Groups of identical files, each sorted shortest path first. Only files of
+    /// equal size can be identical, so just those are hashed. Returns nil if cancelled.
+    static func duplicateGroups(_ filesBySize: [Int64: [URL]],
+                                onHashed: (Int) -> Void = { _ in }) -> [(size: Int64, urls: [URL])]? {
+        var groups: [(size: Int64, urls: [URL])] = []
+        var hashed = 0
         for (size, urls) in filesBySize where urls.count > 1 {
             var byHash: [String: [URL]] = [:]
             for url in urls {
                 if Task.isCancelled { return nil }
+                hashed += 1
+                onHashed(hashed)
                 guard let hash = try? FileChecksum.sha256(of: url) else { continue }
                 byHash[hash, default: []].append(url)
             }
             for group in byHash.values where group.count > 1 {
-                // Keep the copy with the shortest path; propose the others.
-                let sorted = group.sorted { ($0.path.count, $0.path) < ($1.path.count, $1.path) }
-                for url in sorted.dropFirst() {
-                    candidates.append(Candidate(
-                        url: url, category: .duplicates, size: size,
-                        reason: String(format: String(localized: "Identical to %@"), sorted[0].lastPathComponent)))
-                }
+                groups.append((size, group.sorted { ($0.path.count, $0.path) < ($1.path.count, $1.path) }))
             }
         }
-        return candidates.sorted { ($0.category.rawValue, $0.url.path) < ($1.category.rawValue, $1.url.path) }
+        return groups
     }
 }

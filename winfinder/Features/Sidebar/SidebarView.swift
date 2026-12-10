@@ -143,7 +143,9 @@ struct SidebarView: View {
 
     private func row(_ name: String, symbol: String, path: String,
                      @ViewBuilder extraMenu: @escaping () -> some View = { EmptyView() }) -> some View {
-        SidebarRow(name: name, symbol: symbol, path: path, model: model, extraMenu: extraMenu)
+        let custom = session.folderCustomizations.customization(for: path)
+        return SidebarRow(name: custom?.displayName ?? name, symbol: custom?.symbol ?? symbol, path: path, model: model,
+                          tint: custom?.color?.color, help: custom?.details, extraMenu: extraMenu)
     }
 
     private func eject(_ volume: Volume) {
@@ -158,6 +160,8 @@ private struct SidebarRow<ExtraMenu: View>: View {
     let symbol: String
     let path: String
     let model: FileExplorerModel
+    var tint: Color?
+    var help: String?
     @ViewBuilder let extraMenu: () -> ExtraMenu
 
     var body: some View {
@@ -167,9 +171,9 @@ private struct SidebarRow<ExtraMenu: View>: View {
             // Monochrome, like the rest of the system's sidebars; selection restyles it.
             Image(systemName: symbol)
                 .symbolRenderingMode(.monochrome)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
         }
-            .help(path)
+            .help(help.map { path + "\n" + $0 } ?? path)
             .onDrop(of: [.fileURL], isTargeted: nil) { providers in
                 let copy = FileDrop.copyModifierIsDown   // read now: the load below is asynchronous
                 Task {
