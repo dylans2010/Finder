@@ -28,7 +28,7 @@ struct BrowserWindowView: View {
             SidebarView(session: session)
                 .navigationSplitViewColumnWidth(min: 160, ideal: 200, max: 320)
         } detail: {
-            FileBrowserView(session: session)
+            SplitBrowserView(session: session, services: services)
                 .inspector(isPresented: $session.isInspectorPresented) {
                     FileInspectorView(session: session)
                         .environment(session)

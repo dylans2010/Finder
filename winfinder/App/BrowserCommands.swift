@@ -33,7 +33,9 @@ struct BrowserCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
-            CommandMenuItems(ids: ["view.asList", "view.asIcons", "", "view.inspector", "view.editPath", "view.refresh"], session: session)
+            CommandMenuItems(ids: ["view.asList", "view.asIcons", "view.asColumns", "view.asGallery", "", "view.inspector", "view.editPath", "view.refresh", ""], session: session)
+            SplitViewMenuToggle(session: session)
+            CommandMenuItems(ids: ["view.copyToOtherPane", "view.moveToOtherPane", "view.swapPanes", ""], session: session)
             Toggle(String(localized: "Show Hidden Files"), isOn: $showHiddenFiles)
                 .keyboardShortcut(".", modifiers: [.command, .shift])
             Toggle(String(localized: "Calculate Folder Sizes"), isOn: $calculatesFolderSizes)

@@ -23,7 +23,7 @@ struct BrowserToolbar: ToolbarContent {
                 }
             }
             .pickerStyle(.segmented)
-            .help(String(localized: "Show items as a list or as icons"))
+            .help(String(localized: "Choose how items are shown"))
         }
         ToolbarItem { newMenu }
         ToolbarItem { sortMenu }

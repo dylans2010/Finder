@@ -50,6 +50,8 @@ nonisolated enum PreferenceKey {
         static let sidebarVisible = "winfinder.sidebarVisible"
         static let inspectorVisible = "winfinder.inspectorVisible"
         static let viewMode = "winfinder.viewMode"
+        static let viewsSplitViewVisible = "winfinder.views.splitViewVisible"
+        static let viewsSplitPanePath = "winfinder.views.splitPanePath"
     }
 
     /// Every app-wide key above (not the per-window `Scene` keys). Reset All

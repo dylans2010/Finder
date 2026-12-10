@@ -99,6 +99,19 @@ cells exist, and each loads a Quick Look thumbnail into a bounded cache. Its
 context menu is the same AppKit menu as the list's, shown through
 `RightClickCatcher`.
 
+The column view (`ColumnBrowserView`) keeps a `ColumnTrail` of selections and
+lists each column's folder off the main actor, watching it with FSEvents. The
+window's model follows the focused column, so commands, the path bar and the
+status bar act on what has focus. The gallery view shows a large Quick Look
+thumbnail of the selection above a strip of the folder's items. Views drawn in
+SwiftUI take keyboard focus and drive Quick Look through `FileKeyResponder`, an
+invisible AppKit responder.
+
+The split view (View ▸ Show Split View) adds a second pane with its own
+`BrowserSession` and model. Clicking into one pane clears the other pane's
+selection, so menu commands never act on the pane the user is not working in;
+Copy/Move to Other Pane act on the pane clicked last.
+
 
 The list is an `NSTableView` wrapped in `FileTableView`, not SwiftUI's `Table`:
 it gives row reuse for large folders, native type-select, inline editing,

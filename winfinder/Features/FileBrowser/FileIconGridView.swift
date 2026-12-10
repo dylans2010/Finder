@@ -63,6 +63,8 @@ struct FileIconGridView: View {
     @State private var renameTarget: FileItem?
     @State private var renameText = ""
     @FocusState private var isFocused: Bool
+    @State private var gridWidth: CGFloat = 0
+    @State private var scrollTarget: URL?
 
     private var model: FileExplorerModel { session.model }
 
@@ -87,6 +89,7 @@ struct FileIconGridView: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
             .background {
                 // Empty space: a click clears the selection, a secondary click shows the folder menu.
                 Color.clear
@@ -98,11 +101,20 @@ struct FileIconGridView: View {
                     .overlay {
                         RightClickCatcher { model.selection = [] } populate: { FileContextMenu.populate($0, session: session) }
                     }
+                    .background {
+                        FileKeyResponder(session: session, onKey: { handle($0, in: items) },
+                                         previewURLs: { session.selectedItems.map(\.url) })
+                    }
             }
             .onChange(of: model.revealRequest) { _, url in
                 guard let url else { return }
                 proxy.scrollTo(url)
                 model.clearRevealRequest()
+            }
+            .onChange(of: scrollTarget) { _, url in
+                guard let url else { return }
+                proxy.scrollTo(url)
+                scrollTarget = nil
             }
         }
         .focusable()
@@ -112,6 +124,9 @@ struct FileIconGridView: View {
         .onKeyPress(.delete) { trash() }
         .onKeyPress(.leftArrow) { move(-1, in: items) }
         .onKeyPress(.rightArrow) { move(1, in: items) }
+        .onKeyPress(.upArrow) { moveRows(-1, in: items) }
+        .onKeyPress(.downArrow) { moveRows(1, in: items) }
+        .onKeyPress(.space) { quickLook() }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             let copy = FileDrop.copyModifierIsDown
             let destination = model.currentPath
@@ -174,7 +189,49 @@ struct FileIconGridView: View {
         let next = min(max((current ?? (offset > 0 ? -1 : items.count)) + offset, 0), items.count - 1)
         model.selection = [items[next].url]
         anchor = items[next].url
+        scrollTarget = items[next].url
+        session.reloadQuickLookIfVisible()
         return .handled
+    }
+}
+
+extension FileIconGridView {
+    private var columnCount: Int {
+        GridNavigation.columnCount(width: gridWidth, minimumCellWidth: iconSize + 44, spacing: 8, padding: 12)
+    }
+
+    private func moveRows(_ rows: Int, in items: [FileItem]) -> KeyPress.Result {
+        let current = (anchor ?? model.selection.first).flatMap { url in items.firstIndex { $0.url == url } }
+        guard let next = GridNavigation.index(movingRows: rows, from: current, columns: columnCount, count: items.count) else {
+            return .ignored
+        }
+        model.selection = [items[next].url]
+        anchor = items[next].url
+        scrollTarget = items[next].url
+        session.reloadQuickLookIfVisible()
+        return .handled
+    }
+
+    private func quickLook() -> KeyPress.Result {
+        guard !model.selection.isEmpty else { return .ignored }
+        session.toggleQuickLook()
+        return .handled
+    }
+
+    /// Keys that reach the AppKit responder (while Quick Look is open, or after it closes).
+    private func handle(_ event: NSEvent, in items: [FileItem]) -> Bool {
+        guard let key = FileKey(keyCode: event.keyCode, modifiers: event.modifierFlags) else { return false }
+        let result: KeyPress.Result
+        switch key {
+        case .left: result = move(-1, in: items)
+        case .right: result = move(1, in: items)
+        case .up: result = moveRows(-1, in: items)
+        case .down: result = moveRows(1, in: items)
+        case .open: result = open()
+        case .quickLook: result = quickLook()
+        case .trash: result = trash()
+        }
+        return result == .handled
     }
 }
 

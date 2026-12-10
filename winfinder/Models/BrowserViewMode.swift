@@ -2,7 +2,7 @@ import AppKit
 
 /// How the file browser presents the current folder.
 enum BrowserViewMode: String, CaseIterable, Identifiable {
-    case list, icons
+    case list, icons, columns, gallery
 
     var id: String { rawValue }
 
@@ -10,6 +10,8 @@ enum BrowserViewMode: String, CaseIterable, Identifiable {
         switch self {
         case .list: String(localized: "as List")
         case .icons: String(localized: "as Icons")
+        case .columns: String(localized: "as Columns")
+        case .gallery: String(localized: "as Gallery")
         }
     }
 
@@ -17,6 +19,8 @@ enum BrowserViewMode: String, CaseIterable, Identifiable {
         switch self {
         case .list: "list.bullet"
         case .icons: "square.grid.2x2"
+        case .columns: "rectangle.split.3x1"
+        case .gallery: "squares.below.rectangle"
         }
     }
 

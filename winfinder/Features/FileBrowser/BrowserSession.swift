@@ -58,6 +58,8 @@ final class BrowserSession {
     var calculatesFolderSizes = false
     /// Per window (and so per tab); new windows start in the preferred mode.
     var viewMode = BrowserViewMode.preferred
+    /// The split view's state, shared with its second pane's session.
+    var splitView = SplitViewState()
     /// Set by the window's view: SwiftUI's window-opening actions exist only there.
     @ObservationIgnored var openBrowserWindow: (() -> Void)?
     @ObservationIgnored var openInfoWindow: ((InfoTarget) -> Void)?
