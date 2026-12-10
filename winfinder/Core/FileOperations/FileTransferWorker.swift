@@ -9,6 +9,15 @@ nonisolated struct FileTransferResult: Sendable {
     var errors: [String] = []
     var processedCount = 0
     var wasCancelled = false
+    /// Existing items moved to the Trash to make room, by the source that replaced them.
+    var replaced: [URL: TrashedItem] = [:]
+    /// Sources left out because their conflict policy was Skip.
+    var skipped: [URL] = []
+}
+
+nonisolated struct TrashedItem: Sendable, Equatable {
+    let original: URL
+    let trashedAt: URL
 }
 
 nonisolated enum FileTransferWorker {
@@ -17,14 +26,16 @@ nonisolated enum FileTransferWorker {
 
     /// Copies or moves `sources` into `destination` on the transfer queue.
     /// Cancelling the calling task stops the batch before the next item.
+    /// A source without a policy whose name is taken keeps both (numbered name).
     static func run(_ sources: [URL], destination: URL, moving: Set<URL>,
+                    policies: [URL: ConflictPolicy] = [:], trash: FileTrash = .system,
                     progress: @escaping @Sendable (Int) -> Void) async -> FileTransferResult {
         let cancelled = OSAllocatedUnfairLock(initialState: false)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 queue.async {
                     continuation.resume(returning: perform(
-                        sources, destination: destination, moving: moving,
+                        sources, destination: destination, moving: moving, policies: policies, trash: trash,
                         isCancelled: { cancelled.withLock { $0 } }, progress: progress))
                 }
             }
@@ -34,6 +45,7 @@ nonisolated enum FileTransferWorker {
     }
 
     private static func perform(_ sources: [URL], destination: URL, moving: Set<URL>,
+                                policies: [URL: ConflictPolicy], trash: FileTrash,
                                 isCancelled: () -> Bool, progress: (Int) -> Void) -> FileTransferResult {
         let fm = FileManager()
         var result = FileTransferResult()
@@ -58,9 +70,27 @@ nonisolated enum FileTransferWorker {
                     result.destinations[source] = source
                     result.movedSources.insert(source)
                 } else {
-                    let target = NameCollision.availableURL(forName: source.lastPathComponent, in: destination)
+                    let existing = destination.appendingPathComponent(source.lastPathComponent)
+                    let policy = OperationReversal.itemExists(existing) ? policies[source] ?? .keepBoth : .keepBoth
+                    if policy == .skip {
+                        result.skipped.append(source)
+                        result.processedCount += 1
+                        progress(result.processedCount)
+                        continue
+                    }
+                    if policy == .replace {
+                        // Trashing a folder that holds the source would take the source with it.
+                        let existingPath = existing.resolvingSymlinksInPath().standardizedFileURL.path
+                        guard existingPath != resolvedSource.path, !resolvedSource.path.hasPrefix(existingPath + "/") else {
+                            throw FileOperationError.replaceContainsSource
+                        }
+                    }
+                    let target = policy == .replace
+                        ? existing : NameCollision.availableURL(forName: source.lastPathComponent, in: destination)
                     if moving.contains(source) {
-                        try fm.moveItem(at: source, to: target)
+                        if policy == .replace { result.replaced[source] = try replace(existing, using: trash) }
+                        do { try fm.moveItem(at: source, to: target) }
+                        catch { restore(result.replaced[source], using: fm); result.replaced[source] = nil; throw error }
                         result.movedSources.insert(source)
                     } else {
                         // Keep incomplete copies out of the visible destination.
@@ -69,7 +99,10 @@ nonisolated enum FileTransferWorker {
                         defer { removeStaging(staging, using: fm) }
                         let temporary = staging.appendingPathComponent("item")
                         try fm.copyItem(at: source, to: temporary)
-                        try fm.moveItem(at: temporary, to: target)
+                        // Only once the copy is complete does the existing item make way.
+                        if policy == .replace { result.replaced[source] = try replace(existing, using: trash) }
+                        do { try fm.moveItem(at: temporary, to: target) }
+                        catch { restore(result.replaced[source], using: fm); result.replaced[source] = nil; throw error }
                     }
                     result.destinations[source] = target
                 }
@@ -80,6 +113,17 @@ nonisolated enum FileTransferWorker {
             progress(result.processedCount)
         }
         return result
+    }
+
+    private static func replace(_ existing: URL, using trash: FileTrash) throws -> TrashedItem {
+        TrashedItem(original: existing, trashedAt: try trash.moveToTrash(existing))
+    }
+
+    /// Puts a replaced item back after the transfer that replaced it failed.
+    private static func restore(_ replaced: TrashedItem?, using fm: FileManager) {
+        guard let replaced else { return }
+        do { try fm.moveItem(at: replaced.trashedAt, to: replaced.original) }
+        catch { Log.fileOperations.error("Could not restore \(replaced.original.path, privacy: .private) from the Trash: \(error.localizedDescription)") }
     }
 
     private static func removeStaging(_ staging: URL, using fm: FileManager) {

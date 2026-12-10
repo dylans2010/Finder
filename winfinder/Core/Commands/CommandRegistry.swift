@@ -114,7 +114,7 @@ enum CommandRegistry {
                    },
         AppCommand(id: "file.duplicate", title: String(localized: "Duplicate"), symbol: "plus.square.on.square", category: .file,
                    shortcut: KeyboardShortcut("d"),
-                   isEnabled: { !$0.model.selection.isEmpty && !$0.model.isTransferring }) { $0.model.duplicate($0.selectedItems) },
+                   isEnabled: { !$0.model.selection.isEmpty }) { $0.model.duplicate($0.selectedItems) },
         AppCommand(id: "file.rename", title: String(localized: "Rename"), symbol: "pencil", category: .file,
                    shortcut: KeyboardShortcut(f2Key, modifiers: []), isEnabled: hasSingleSelection) { $0.requestRename() },
         AppCommand(id: "file.batchRename", title: String(localized: "Rename Items…"), symbol: "pencil.line", category: .file,
@@ -140,6 +140,11 @@ enum CommandRegistry {
     ]
 
     private static let edit: [AppCommand] = [
+        // ⌘Z and ⇧⌘Z belong to the Edit menu (UndoRedoMenuItems), which also serves text fields.
+        AppCommand(id: "edit.undo", title: String(localized: "Undo"), symbol: "arrow.uturn.backward", category: .edit,
+                   isEnabled: { $0.canUndoFileOperation }) { $0.undoFileOperation() },
+        AppCommand(id: "edit.redo", title: String(localized: "Redo"), symbol: "arrow.uturn.forward", category: .edit,
+                   isEnabled: { $0.canRedoFileOperation }) { $0.redoFileOperation() },
         AppCommand(id: "edit.copyPath", title: String(localized: "Copy as Path"), symbol: "doc.on.clipboard", category: .edit,
                    shortcut: KeyboardShortcut("c", modifiers: [.command, .option])) { $0.copyPaths(.posix) },
         AppCommand(id: "edit.find", title: String(localized: "Find"), symbol: "magnifyingglass", category: .edit,
@@ -215,6 +220,12 @@ enum CommandRegistry {
         AppCommand(id: "tools.templates", title: String(localized: "Show Templates Folder"), symbol: "doc.on.doc", category: .tools) {
             $0.showTemplatesFolder()
         },
+        AppCommand(id: "tools.syncFolder", title: String(localized: "Sync Folder…"), symbol: "arrow.triangle.2.circlepath", category: .tools,
+                   isEnabled: { $0.model.smartFolder == nil }) { $0.isShowingSyncFolder = true },
+        AppCommand(id: "tools.operationHistory", title: String(localized: "File Operation History…"), symbol: "clock.arrow.circlepath",
+                   category: .tools) { $0.openOperationHistory?() },
+        AppCommand(id: "tools.clearTransferQueue", title: String(localized: "Clear Transfer Queue"), symbol: "xmark.circle", category: .tools,
+                   isEnabled: { $0.model.queuedTransferCount > 0 }) { $0.model.clearTransferQueue() },
     ]
 }
 

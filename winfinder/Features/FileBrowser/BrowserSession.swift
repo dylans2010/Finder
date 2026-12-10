@@ -50,6 +50,10 @@ final class BrowserSession {
         didSet { window?.tab.title = customTabTitle }
     }
     var isShowingCompare = false
+    var isShowingSyncFolder = false
+    /// Name conflicts the current transfer is waiting for the user to resolve.
+    var transferConflictRequest: TransferConflictRequest?
+    @ObservationIgnored var openOperationHistory: (() -> Void)?
     /// Per window (and so per tab); new windows start in the preferred mode.
     var viewMode = BrowserViewMode.preferred
     /// Set by the window's view: SwiftUI's window-opening actions exist only there.
@@ -60,13 +64,15 @@ final class BrowserSession {
     @ObservationIgnored weak var window: NSWindow?
 
     init(services: AppServices) {
-        model = FileExplorerModel(recents: services.recents, permissions: services.permissions)
+        model = FileExplorerModel(recents: services.recents, permissions: services.permissions,
+                                  operations: services.operationHistory)
         extensions = services.extensions
         folderAccess = services.folderAccess
         favorites = services.favorites
         templates = services.templates
         smartFolders = services.smartFolders
         router = services.router
+        model.conflictResolver = { [weak self] conflicts in await self?.resolveConflicts(conflicts) }
     }
 
     var selectedItems: [FileItem] { model.selectedItems }

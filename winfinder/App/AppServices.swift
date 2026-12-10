@@ -11,6 +11,7 @@ final class AppServices {
     let favorites: FavoriteFolders
     let templates = FileTemplateStore()
     let smartFolders = SmartFolderStore()
+    let operationHistory: OperationHistory
 
     /// Tests pass their own defaults so they never touch the user's preferences.
     init(defaults: UserDefaults = .standard) {
@@ -19,6 +20,8 @@ final class AppServices {
         permissions = PermissionsStore(defaults: defaults)
         folderAccess = FolderAccessStore(defaults: defaults)
         favorites = FavoriteFolders(defaults: defaults)
+        // Tests pass their own defaults; their operation log stays in memory.
+        operationHistory = OperationHistory(fileURL: defaults === UserDefaults.standard ? OperationHistory.defaultFileURL : nil)
     }
 
     func start() {

@@ -61,6 +61,12 @@ struct BrowserWindowView: View {
         .sheet(isPresented: $session.isShowingCompare) {
             CompareFoldersView(session: session)
         }
+        .sheet(isPresented: $session.isShowingSyncFolder) {
+            SyncFolderView(session: session)
+        }
+        .sheet(item: $session.transferConflictRequest) { request in
+            TransferConflictView(session: session, request: request)
+        }
         .sheet(item: $session.editingSmartFolder) { folder in
             SmartFolderEditor(session: session, folder: folder)
         }
@@ -85,6 +91,7 @@ struct BrowserWindowView: View {
         .task {
             session.openBrowserWindow = { openWindow(id: WindowID.browser) }
             session.openInfoWindow = { openWindow(id: WindowID.info, value: $0) }
+            session.openOperationHistory = { openWindow(id: WindowID.operationHistory) }
             session.isInspectorPresented = inspectorVisible
             if let mode = storedViewMode.flatMap(BrowserViewMode.init(rawValue:)) { session.viewMode = mode }
             session.model.showsHiddenFiles = showHiddenFiles

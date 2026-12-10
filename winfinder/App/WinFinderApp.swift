@@ -6,6 +6,7 @@ enum WindowID {
     static let info = "info"
     static let keyboardShortcuts = "keyboard-shortcuts"
     static let minesweeper = "minesweeper"
+    static let operationHistory = "operation-history"
 }
 
 @main
@@ -34,6 +35,12 @@ struct WinFinderApp: App {
             KeyboardShortcutsView()
         }
         .windowResizability(.contentSize)
+        .commandsRemoved()
+
+        Window(String(localized: "File Operation History"), id: WindowID.operationHistory) {
+            OperationHistoryView(history: appDelegate.services.operationHistory)
+        }
+        .defaultSize(width: 720, height: 460)
         .commandsRemoved()
 
         Window("Minesweeper", id: WindowID.minesweeper) {

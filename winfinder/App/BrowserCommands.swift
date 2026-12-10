@@ -24,6 +24,10 @@ struct BrowserCommands: Commands {
             ], session: session)
         }
 
+        CommandGroup(replacing: .undoRedo) {
+            UndoRedoMenuItems(session: session)
+        }
+
         CommandGroup(after: .pasteboard) {
             CommandMenuItems(ids: ["edit.copyPath"], session: session)
         }
@@ -48,6 +52,7 @@ struct BrowserCommands: Commands {
 
         CommandMenu(String(localized: "Tools")) {
             CommandMenuItems(ids: ["tools.commandPalette", "", "tools.newSmartFolder", "", "tools.cleanFolder", "tools.organize", "tools.compare", "tools.exportListing", "", "tools.terminal", "tools.favorite", "tools.templates"], session: session)
+            CommandMenuItems(ids: ["", "tools.syncFolder", "tools.clearTransferQueue", "tools.operationHistory"], session: session)
         }
     }
 

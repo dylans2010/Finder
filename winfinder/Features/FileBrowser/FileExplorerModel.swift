@@ -67,6 +67,15 @@ final class FileExplorerModel {
     private(set) var isTransferring = false
     private(set) var transferCompleted = 0
     private(set) var transferTotal = 0
+    /// Transfers waiting for the current one; they run in order.
+    private var transferQueue: [PendingTransfer] = []
+    var queuedTransferCount: Int { transferQueue.count }
+    /// Asks how to handle names already taken in a transfer's destination. Returns
+    /// a policy per conflicting source, or nil to cancel. Without one, both are kept.
+    @ObservationIgnored var conflictResolver: (@MainActor ([TransferConflict]) async -> [URL: ConflictPolicy]?)?
+    /// Where reversible operations are recorded for Undo; nil records nothing.
+    @ObservationIgnored let operations: OperationHistory?
+    @ObservationIgnored let trash: FileTrash
 
     @ObservationIgnored private let recents: RecentLocations?
     @ObservationIgnored private let permissions: PermissionsStore?
@@ -82,8 +91,12 @@ final class FileExplorerModel {
     init(startPath: String = FileManager.default.homeDirectoryForCurrentUser.path,
          recents: RecentLocations? = nil,
          permissions: PermissionsStore? = nil,
-         clipboard: FileClipboard = .shared) {
+         clipboard: FileClipboard = .shared,
+         operations: OperationHistory? = nil,
+         trash: FileTrash = .system) {
         currentPath = startPath
+        self.operations = operations
+        self.trash = trash
         self.recents = recents
         self.permissions = permissions
         self.clipboard = clipboard
@@ -360,11 +373,10 @@ final class FileExplorerModel {
     }
 
     func canPaste(pasteboard: NSPasteboard = .general) -> Bool {
-        !isTransferring && clipboard.canPaste(from: pasteboard)
+        clipboard.canPaste(from: pasteboard)
     }
 
     func paste(pasteboard: NSPasteboard = .general) {
-        guard !isTransferring else { return }
         do {
             guard let request = try clipboard.beginPaste(from: pasteboard) else { return }
             let clipboard = clipboard
@@ -388,53 +400,131 @@ final class FileExplorerModel {
         transferTask?.cancel()
     }
 
+    /// Removes the transfers waiting to run; the running one continues.
+    func clearTransferQueue() {
+        let cleared = transferQueue
+        transferQueue = []
+        // Lets pastes that never ran release their clipboard reservations.
+        cleared.forEach { $0.completion?(FileTransferResult()) }
+    }
+
+    private struct PendingTransfer {
+        let sources: [URL]
+        let destination: URL
+        let moving: Set<URL>
+        let completion: ((FileTransferResult) -> Void)?
+    }
+
     private func beginTransfer(_ urls: [URL], destination: URL, moving: Set<URL>,
                                completion: ((FileTransferResult) -> Void)? = nil) {
-        guard !urls.isEmpty, !isTransferring else { return }
+        guard !urls.isEmpty else { return }
         var seen = Set<URL>()
-        let sources = urls.filter { seen.insert($0).inserted }
+        let job = PendingTransfer(sources: urls.filter { seen.insert($0).inserted }, destination: destination,
+                                  moving: moving, completion: completion)
+        if isTransferring { transferQueue.append(job) } else { start(job) }
+    }
+
+    private func start(_ job: PendingTransfer) {
         isTransferring = true
         transferCompleted = 0
-        transferTotal = sources.count
-        transferTask = Task { [weak self] in
-            let result = await FileTransferWorker.run(sources, destination: destination, moving: moving) { [weak self] count in
+        transferTotal = job.sources.count
+        transferTask = Task { [weak self] in await self?.run(job) }
+    }
+
+    private func run(_ job: PendingTransfer) async {
+        var policies: [URL: ConflictPolicy] = [:]
+        var proceed = true
+        if let conflictResolver {
+            let conflicts = await TransferConflicts.find(job.sources, destination: job.destination, moving: job.moving)
+            if !conflicts.isEmpty {
+                if !Task.isCancelled, let chosen = await conflictResolver(conflicts) { policies = chosen } else { proceed = false }
+            }
+        }
+        var result = FileTransferResult()
+        if proceed && !Task.isCancelled {
+            result = await FileTransferWorker.run(job.sources, destination: job.destination, moving: job.moving,
+                                                  policies: policies, trash: trash) { [weak self] count in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     self.transferCompleted = max(self.transferCompleted, count)
                 }
             }
-            completion?(result)
-            guard let self else { return }
-            self.transferCompleted = result.processedCount
-            result.errors.forEach(self.report)
-            await self.refresh()
-            if self.currentURL.standardizedFileURL == destination.standardizedFileURL, !self.isShowingSearchResults {
-                self.selection = self.listedURLs(matching: Array(result.destinations.values))
-            }
-            self.isTransferring = false
+        } else {
+            result.wasCancelled = true
         }
+        job.completion?(result)
+        transferCompleted = result.processedCount
+        result.errors.forEach(report)
+        recordTransfer(job, result)
+        await refresh()
+        if currentURL.standardizedFileURL == job.destination.standardizedFileURL, !isShowingSearchResults {
+            selection = listedURLs(matching: Array(result.destinations.values))
+        }
+        isTransferring = false
+        if !transferQueue.isEmpty { start(transferQueue.removeFirst()) }
+    }
+
+    private func recordTransfer(_ job: PendingTransfer, _ result: FileTransferResult) {
+        guard let operations else { return }
+        var steps: [FileOperationRecord.Step] = []
+        for source in job.sources {
+            if let replaced = result.replaced[source] {
+                steps.append(.trashed(original: replaced.original, trashedAt: replaced.trashedAt))
+            }
+            guard let target = result.destinations[source], target != source else { continue }
+            steps.append(result.movedSources.contains(source) ? .relocate(from: source, to: target) : .created(target, trashedAt: nil))
+        }
+        operations.record(FileOperationRecord(kind: job.moving.isEmpty ? .copy : .move, steps: steps), errors: result.errors)
     }
 
     // MARK: - File operations
 
     /// Moves items to the Trash.
     func delete(_ items: [FileItem]) {
-        performInBackground(on: items.map(\.url)) { url in
-            try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+        let urls = items.map(\.url)
+        guard !urls.isEmpty else { return }
+        let trash = trash
+        Task { [weak self] in
+            let outcome = await Self.moveToTrash(urls, using: trash)
+            guard let self else { return }
+            outcome.failures.forEach(self.report)
+            self.operations?.record(FileOperationRecord(kind: .trash, steps: outcome.trashed.map {
+                .trashed(original: $0.original, trashedAt: $0.trashedAt)
+            }), errors: outcome.failures)
+            self.reload()
         }
     }
 
+    @concurrent
+    private nonisolated static func moveToTrash(_ urls: [URL], using trash: FileTrash) async -> (trashed: [TrashedItem], failures: [String]) {
+        var trashed: [TrashedItem] = []
+        var failures: [String] = []
+        for url in urls {
+            do { trashed.append(TrashedItem(original: url, trashedAt: try trash.moveToTrash(url))) }
+            catch { failures.append("\(url.path): \(error.localizedDescription)") }
+        }
+        return (trashed, failures)
+    }
+
+    /// Deletes immediately. This is not recorded for Undo: it cannot be reversed.
     func deletePermanently(_ items: [FileItem]) {
-        performInBackground(on: items.map(\.url)) { url in
+        let urls = items.map(\.url)
+        performInBackground(on: urls) { url in
             try FileManager.default.removeItem(at: url)
+        } completion: { [weak self] failures in
+            self?.operations?.log(.deletePermanently,
+                                  title: FileOperationKind.deletePermanently.actionName(count: urls.count, firstName: urls.first?.lastPathComponent),
+                                  paths: urls.map(\.path), errors: failures)
         }
     }
 
     /// Runs a per-file operation off the main actor, reporting each failure.
-    private func performInBackground(on urls: [URL], operation: @escaping @Sendable (URL) throws -> Void) {
+    private func performInBackground(on urls: [URL], operation: @escaping @Sendable (URL) throws -> Void,
+                                     completion: (([String]) -> Void)? = nil) {
         guard !urls.isEmpty else { return }
         Task { [weak self] in
             let failures = await Self.run(operation, on: urls)
+            completion?(failures)
             guard let self else { return }
             failures.forEach(self.report)
             self.reload()
@@ -456,6 +546,7 @@ final class FileExplorerModel {
             try FileOperationError.validate(fileName: newName)
             let destination = item.url.deletingLastPathComponent().appendingPathComponent(newName)
             try FileManager.default.moveItem(at: item.url, to: destination)
+            operations?.record(FileOperationRecord(kind: .rename, steps: [.relocate(from: item.url, to: destination)]))
             pendingSelectURL = destination
         } catch {
             reportError(error, path: item.url.path)
@@ -515,15 +606,21 @@ final class FileExplorerModel {
     func organize(_ moves: [FolderOrganizer.Move]) {
         let directory = currentURL
         Task { [weak self] in
-            let failures = await FolderOrganizer.apply(moves, in: directory)
+            let (moved, failures) = await FolderOrganizer.applyRecording(moves, in: directory)
             guard let self else { return }
             failures.forEach { self.report($0) }
+            self.operations?.record(FileOperationRecord(kind: .organize, steps: moved.map { .relocate(from: $0.from, to: $0.to) }),
+                                    errors: failures)
             self.reload()
         }
     }
 
     func applyBatchRename(_ changes: [BatchRename.Change]) {
-        BatchRename.apply(changes).forEach { report($0) }
+        let (renamed, failures) = BatchRename.applyRecording(changes)
+        failures.forEach { report($0) }
+        operations?.record(FileOperationRecord(kind: .rename, steps: renamed.map {
+            .relocate(from: $0.url, to: $0.url.deletingLastPathComponent().appendingPathComponent($0.newName))
+        }), errors: failures)
         selection = []
         reload()
     }
@@ -546,6 +643,7 @@ final class FileExplorerModel {
             let url = NameCollision.availableURL(forName: name, in: currentURL, firstSuffix: 2)
             do { try make(url) }
             catch { reportError(error, path: url.path); return }
+            operations?.record(FileOperationRecord(kind: .create, steps: [.created(url, trashedAt: nil)]))
             pendingSelectURL = url
             reload()
         } catch {
