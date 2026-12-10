@@ -34,3 +34,6 @@ docs/WinFinder_Release_Guide_v2.pages
 *~
 .idea/
 .vscode/
+
+# Parallel work trees
+.worktrees/
