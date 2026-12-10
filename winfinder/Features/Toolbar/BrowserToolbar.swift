@@ -23,23 +23,21 @@ struct BrowserToolbar: ToolbarContent {
                 .help(String(localized: "Go to the enclosing folder"))
         }
 
-        ToolbarItemGroup {
-            Button(String(localized: "New Folder"), systemImage: "folder.badge.plus") {
-                session.requestNewItem(folder: true)
+        ToolbarItem {
+            Menu {
+                Button(String(localized: "New Folder"), systemImage: "folder.badge.plus") {
+                    session.requestNewItem(folder: true)
+                }
+                Button(String(localized: "New File"), systemImage: "doc.badge.plus") {
+                    session.requestNewItem(folder: false)
+                }
+            } label: {
+                Label(String(localized: "New"), systemImage: "plus")
             }
-            .help(String(localized: "Create a new folder"))
-            Button(String(localized: "New File"), systemImage: "doc.badge.plus") {
-                session.requestNewItem(folder: false)
-            }
-            .help(String(localized: "Create a new file"))
+            .help(String(localized: "Create a new folder or file"))
         }
-
         ToolbarItem {
             sortMenu
-        }
-        ToolbarItem {
-            Button(String(localized: "Refresh"), systemImage: "arrow.clockwise", action: model.reload)
-                .help(String(localized: "Reload this folder"))
         }
         ToolbarItem {
             actionsMenu
@@ -97,6 +95,7 @@ struct BrowserToolbar: ToolbarContent {
                                    session: session)
             }
             Divider()
+            Button(String(localized: "Refresh"), systemImage: "arrow.clockwise", action: model.reload)
             Button(String(localized: "Manage Extensions…"), systemImage: "puzzlepiece.extension") {
                 SettingsTab.select(.extensions)
                 openSettings()

@@ -38,6 +38,8 @@ Win Finder fixes that. It's a native macOS file manager built around the workflo
 - **Drag and drop** — between Win Finder windows, onto folders and sidebar items, and to and from other apps. `Cmd` or `Option` held while dropping copies instead of moving.
 - **Multi-selection** — `Shift+click` for range selection, `Cmd+click` to toggle individual items.
 - **AirDrop** from right-click — share any file directly without opening Finder.
+- **Permissions you control** — a first-launch guide and **Settings → Permissions** explain what macOS protects and show what Win Finder can currently read. A folder it can't open says why and offers Grant Access or System Settings instead of looking empty. Details in [docs/permissions.md](docs/permissions.md).
+- **Hidden files** — toggle with `Shift+Cmd+.`.
 - **Real-time file system monitoring** — the list updates automatically when files change on disk.
 - **Extension system** — add custom actions to the right-click menu via JSON files. Supports nested submenus, separators, custom icons, and context filtering. Manage everything from **Settings → Extensions** (`Cmd+Shift+E`).
 - **Multilanguage** — available in English 🇬🇧, Italian 🇮🇹, German 🇩🇪, Spanish 🇪🇸, Simplified Chinese 🇨🇳, and Malagasy 🇲🇬 ❤️. The interface language follows the system language automatically.

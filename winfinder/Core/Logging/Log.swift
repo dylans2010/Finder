@@ -10,5 +10,6 @@ nonisolated enum Log {
     static let fileOperations = Logger(subsystem: subsystem, category: "file-operations")
     static let search = Logger(subsystem: subsystem, category: "search")
     static let extensions = Logger(subsystem: subsystem, category: "extensions")
+    static let security = Logger(subsystem: subsystem, category: "security")
     static let persistence = Logger(subsystem: subsystem, category: "persistence")
 }

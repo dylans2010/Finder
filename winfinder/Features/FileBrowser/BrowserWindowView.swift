@@ -6,6 +6,11 @@ struct BrowserWindowView: View {
     @State private var session: BrowserSession
     @SceneStorage(PreferenceKey.Scene.currentPath) private var restoredPath: String?
     @SceneStorage(PreferenceKey.Scene.sidebarVisible) private var sidebarVisible = true
+    @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
+    @AppStorage(PreferenceKey.didShowPermissionsOnboarding) private var didShowOnboarding = false
+    @State private var isShowingOnboarding = false
+
+    private static let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     init(services: AppServices) {
         self.services = services
@@ -28,10 +33,26 @@ struct BrowserWindowView: View {
         .focusedSceneValue(session)
         .environment(services.recents)
         .environment(services.volumes)
+        .sheet(isPresented: $isShowingOnboarding) {
+            PermissionsOnboardingView()
+                .environment(services.permissions)
+                .environment(services.folderAccess)
+        }
         .background(WindowReader { session.window = $0 })
         .task {
+            session.model.showsHiddenFiles = showHiddenFiles
             session.model.start(restoring: restoredPath)
             services.router.register(session)
+            // Once, in whichever window opens first.
+            if !didShowOnboarding, !Self.isRunningTests {
+                didShowOnboarding = true
+                isShowingOnboarding = true
+            }
+        }
+        .onChange(of: showHiddenFiles) { _, show in session.model.showsHiddenFiles = show }
+        // Returning from System Settings may have changed what is readable.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if session.model.loadFailure != nil { session.model.reload() }
         }
         .onDisappear {
             services.router.unregister(session)

@@ -114,8 +114,6 @@
 "Change the sort order" = "Change the sort order";
 "Clear Recents" = "Clear Recents";
 "Copy Path" = "Copy Path";
-"Create a new file" = "Create a new file";
-"Create a new folder" = "Create a new folder";
 "Delete Permanently…" = "Delete Permanently…";
 "Descending" = "Descending";
 "Devices" = "Devices";
@@ -140,7 +138,6 @@
 "Permanently delete %@?" = "Permanently delete %@?";
 "Recents" = "Recents";
 "Refresh" = "Refresh";
-"Reload this folder" = "Reload this folder";
 "Remove from Recents" = "Remove from Recents";
 "Review…" = "Review…";
 "Revoke Trust" = "Revoke Trust";
@@ -155,3 +152,38 @@
 "This operation cannot be undone." = "This operation cannot be undone.";
 "Trust" = "Trust";
 "Trust “%@”?" = "Trust “%@”?";
+
+/* Permissions, access recovery and hidden files */
+"Access Not Allowed" = "Access Not Allowed";
+"Add Folder…" = "Add Folder…";
+"Allowed" = "Allowed";
+"Authorized Folders" = "Authorized Folders";
+"Can’t Be Determined" = "Can’t Be Determined";
+"Choose Another Folder…" = "Choose Another Folder…";
+"Choose What Win Finder Can Access" = "Choose What Win Finder Can Access";
+"Choose the folder Win Finder may access." = "Choose the folder Win Finder may access.";
+"Continue" = "Continue";
+"Create a new folder or file" = "Create a new folder or file";
+"Folder Not Found" = "Folder Not Found";
+"Folders you chose with Grant Access. Win Finder asks macOS to keep them available the next time it opens." = "Folders you chose with Grant Access. Win Finder asks macOS to keep them available the next time it opens.";
+"Full Disk Access" = "Full Disk Access";
+"Grant Access" = "Grant Access";
+"Grant Access…" = "Grant Access…";
+"Lets Win Finder browse every folder, including Mail, Messages, Safari data and other apps’ data. Turn it on for Win Finder in System Settings, then relaunch. It is optional: without it, macOS asks about protected folders one at a time." = "Lets Win Finder browse every folder, including Mail, Messages, Safari data and other apps’ data. Turn it on for Win Finder in System Settings, then relaunch. It is optional: without it, macOS asks about protected folders one at a time.";
+"New" = "New";
+"Not Allowed" = "Not Allowed";
+"Not Requested" = "Not Requested";
+"Open System Settings" = "Open System Settings";
+"Permission Denied" = "Permission Denied";
+"Permissions" = "Permissions";
+"Relaunch Win Finder" = "Relaunch Win Finder";
+"Request Access" = "Request Access";
+"Show Hidden Files" = "Show Hidden Files";
+"The disk or server holding this folder isn’t responding. Check that it is connected." = "The disk or server holding this folder isn’t responding. Check that it is connected.";
+"This folder no longer exists. It may have been moved or deleted." = "This folder no longer exists. It may have been moved or deleted.";
+"Try Again" = "Try Again";
+"Volume Unavailable" = "Volume Unavailable";
+"Your user account doesn’t have permission to view this folder’s contents." = "Your user account doesn’t have permission to view this folder’s contents.";
+"macOS asks once for each of these folders, and for removable and network volumes, the first time Win Finder opens them. If you chose Don’t Allow, change it in System Settings ▸ Privacy & Security ▸ Files and Folders." = "macOS asks once for each of these folders, and for removable and network volumes, the first time Win Finder opens them. If you chose Don’t Allow, change it in System Settings ▸ Privacy & Security ▸ Files and Folders.";
+"macOS is protecting this folder. Grant Win Finder access to it, or allow access in System Settings." = "macOS is protecting this folder. Grant Win Finder access to it, or allow access in System Settings.";
+"macOS protects some of your folders. You decide which ones Win Finder may open, and you can change this at any time in Settings ▸ Permissions." = "macOS protects some of your folders. You decide which ones Win Finder may open, and you can change this at any time in Settings ▸ Permissions.";

@@ -17,11 +17,13 @@ winfinder/
 │   ├── Navigation/      Back/forward history
 │   ├── Search/          Query patterns and recursive search
 │   ├── Persistence/     UserDefaults keys, recent folders
+│   ├── Security/        Load-failure classification, permission status, folder bookmarks
 │   └── Logging/         Unified-logging categories
 ├── Models/         FileItem, FileSort
 ├── Features/       One folder per piece of UI, with the state it owns
 │   ├── FileBrowser/     Window root, per-window model and session, NSTableView list
 │   ├── Sidebar/  Toolbar/  PathBar/  Settings/  KeyboardShortcuts/
+│   ├── Permissions/     Onboarding sheet and Settings pane
 │   ├── Extensions/      Manifest format, store and trust, runner, settings UI
 │   └── Minesweeper/     Easter egg
 ├── Components/     Shared view helpers (glass styles, drop policy, window reader)
@@ -35,7 +37,7 @@ The Xcode project uses file-system-synchronized groups: a file added under
 
 | State | Owner | Lifetime |
 |---|---|---|
-| Recents, mounted volumes, extensions, window router | `AppServices` (owned by `AppDelegate`) | App |
+| Recents, mounted volumes, extensions, permissions, folder bookmarks, window router | `AppServices` (owned by `AppDelegate`) | App |
 | Cut/copy bookkeeping | `FileClipboard.shared` | App (mirrors the system pasteboard) |
 | Folder contents, search, selection, running operations | `FileExplorerModel` | Window |
 | Dialog, inline-rename and path-editing requests | `BrowserSession` | Window |
@@ -81,9 +83,13 @@ applies only what changed.
 
 | Data | Location |
 |---|---|
-| Preferences, recent folders, trusted-extension fingerprints, column layout | `UserDefaults` (`com.skimmenthal.winfinder`), keys in `PreferenceKey` |
+| Preferences, recent folders, trusted-extension fingerprints, folder bookmarks, column layout | `UserDefaults` (`com.skimmenthal.winfinder`), keys in `PreferenceKey` |
 | Current folder and sidebar visibility per window | Scene storage (system window restoration) |
 | Extensions | `~/.config/winfinder/actions/` |
+
+## Permissions
+
+See [permissions.md](permissions.md) for the sandbox and entitlement decisions and the access-recovery flow.
 
 ## Extensions and trust
 

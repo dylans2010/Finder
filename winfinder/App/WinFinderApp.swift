@@ -37,6 +37,8 @@ struct WinFinderApp: App {
         Settings {
             SettingsView()
                 .environment(appDelegate.services.extensions)
+                .environment(appDelegate.services.permissions)
+                .environment(appDelegate.services.folderAccess)
         }
     }
 }

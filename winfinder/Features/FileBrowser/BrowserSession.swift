@@ -18,6 +18,7 @@ enum BrowserDialog {
 final class BrowserSession {
     let model: FileExplorerModel
     let extensions: ExtensionStore
+    let folderAccess: FolderAccessStore
 
     var dialog: BrowserDialog? {
         didSet { if let dialog { lastDialog = dialog } }
@@ -33,8 +34,9 @@ final class BrowserSession {
     @ObservationIgnored weak var window: NSWindow?
 
     init(services: AppServices) {
-        model = FileExplorerModel(recents: services.recents)
+        model = FileExplorerModel(recents: services.recents, permissions: services.permissions)
         extensions = services.extensions
+        folderAccess = services.folderAccess
     }
 
     var selectedItems: [FileItem] { model.selectedItems }
@@ -69,6 +71,16 @@ final class BrowserSession {
     }
 
     // MARK: Actions
+
+    /// Lets the user authorize the current folder (or pick another) in the open
+    /// panel, then shows whatever they chose.
+    func grantAccessToCurrentFolder() {
+        Task {
+            guard let url = await folderAccess.requestAccess(startingAt: model.currentURL, in: window) else { return }
+            if !model.navigate(to: url.path) { model.report(String(localized: "Folder Unavailable")) }
+            model.reload()
+        }
+    }
 
     func open(_ items: [FileItem]) {
         if items.count == 1 {

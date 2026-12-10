@@ -67,8 +67,9 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
         table.coordinator = self
         table.dataSource = self
         table.delegate = self
-        table.style = .fullWidth
-        table.usesAlternatingRowBackgroundColors = true
+        table.style = .inset
+        table.usesAlternatingRowBackgroundColors = false
+        table.gridStyleMask = []
         table.allowsMultipleSelection = true
         table.allowsEmptySelection = true
         table.allowsTypeSelect = true

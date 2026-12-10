@@ -125,14 +125,18 @@ private struct SidebarRow<ExtraMenu: View>: View {
     let path: String
     let model: FileExplorerModel
     @ViewBuilder let extraMenu: () -> ExtraMenu
-    @State private var isDropTarget = false
 
     var body: some View {
-        Label(name, systemImage: symbol)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isDropTarget ? AnyShapeStyle(.selection) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 5))
+        Label {
+            Text(name)
+        } icon: {
+            // Monochrome, like the rest of the system's sidebars; selection restyles it.
+            Image(systemName: symbol)
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(.secondary)
+        }
             .help(path)
-            .onDrop(of: [.fileURL], isTargeted: $isDropTarget) { providers in
+            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
                 let copy = FileDrop.copyModifierIsDown   // read now: the load below is asynchronous
                 Task {
                     let urls = await FileDrop.loadURLs(from: providers)

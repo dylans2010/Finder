@@ -16,7 +16,14 @@ final class FileExplorerModel {
     private(set) var displayed: [FileItem] = []
     private(set) var isLoading = false
     /// Why the current folder could not be read, if it could not.
-    private(set) var loadError: String?
+    private(set) var loadFailure: FolderLoadFailure?
+    /// Whether dot-files and other hidden items are listed and searched.
+    var showsHiddenFiles = false {
+        didSet {
+            guard showsHiddenFiles != oldValue else { return }
+            reload()
+        }
+    }
     private(set) var history = NavigationHistory()
 
     var canGoBack: Bool { history.canGoBack }
@@ -60,6 +67,7 @@ final class FileExplorerModel {
     private(set) var transferTotal = 0
 
     @ObservationIgnored private let recents: RecentLocations?
+    @ObservationIgnored private let permissions: PermissionsStore?
     @ObservationIgnored private let clipboard: FileClipboard
     @ObservationIgnored private var watcher: DirectoryWatcher?
     @ObservationIgnored private var isWatching = false
@@ -71,9 +79,11 @@ final class FileExplorerModel {
 
     init(startPath: String = FileManager.default.homeDirectoryForCurrentUser.path,
          recents: RecentLocations? = nil,
+         permissions: PermissionsStore? = nil,
          clipboard: FileClipboard = .shared) {
         currentPath = startPath
         self.recents = recents
+        self.permissions = permissions
         self.clipboard = clipboard
     }
 
@@ -106,11 +116,12 @@ final class FileExplorerModel {
         loadGeneration += 1
         let generation = loadGeneration
         let path = currentPath
+        let includingHidden = showsHiddenFiles
         isLoading = true
         loadTask?.cancel()
         loadTask = Task { [weak self] in
             let result: Result<[FileItem], Error>
-            do { result = .success(try await DirectoryLister.contents(of: URL(fileURLWithPath: path))) }
+            do { result = .success(try await DirectoryLister.contents(of: URL(fileURLWithPath: path), includingHidden: includingHidden)) }
             catch { result = .failure(error) }
             guard let self, generation == self.loadGeneration else { return }
             self.applyLoad(result, path: path)
@@ -128,7 +139,7 @@ final class FileExplorerModel {
         switch result {
         case .success(let contents):
             items = contents
-            loadError = nil
+            loadFailure = nil
         case .failure(let error):
             items = []
             if !DirectoryLister.isDirectory(atPath: path) {
@@ -140,9 +151,10 @@ final class FileExplorerModel {
                     return
                 }
             }
-            loadError = error.localizedDescription
+            loadFailure = FolderLoadFailure(error: error)
             Log.fileSystem.error("Could not read folder \(path, privacy: .private): \(error.localizedDescription)")
         }
+        permissions?.noteAccess(to: path, failure: loadFailure)
         // Keep recursive selections only while their files still exist.
         if isShowingSearchResults {
             selection = selection.filter { FileManager.default.fileExists(atPath: $0.path) }
@@ -208,10 +220,11 @@ final class FileExplorerModel {
             updateDisplayed()
         }
         let base = currentURL
+        let includingHidden = showsHiddenFiles
         searchTask = Task { [weak self] in
             // Debounce typing; a newer query cancels this task before it starts work.
             do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
-            guard let outcome = await FileSearch.run(query: query, in: base),
+            guard let outcome = await FileSearch.run(query: query, in: base, includingHidden: includingHidden),
                   let self, !Task.isCancelled else { return }
             self.searchResults = outcome.items
             self.searchIsTruncated = outcome.isTruncated
@@ -257,7 +270,7 @@ final class FileExplorerModel {
         searchIsTruncated = false
         items = []
         displayed = []
-        loadError = nil
+        loadFailure = nil
         currentPath = path
         recents?.record(path)
         if isWatching { watch(path) }

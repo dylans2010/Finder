@@ -2,8 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Full filesystem access (Documents, Downloads, Desktop, volumi esterni) -->
-    <key>com.apple.security.files.all</key>
-    <true/>
+    <!--
+        Intentionally empty. Win Finder is distributed directly (Developer ID), not
+        sandboxed, with the Hardened Runtime enabled. No entitlement grants access to
+        protected folders: that is decided by the user through macOS privacy controls
+        (Files and Folders, Full Disk Access). See docs/permissions.md.
+    -->
 </dict>
 </plist>

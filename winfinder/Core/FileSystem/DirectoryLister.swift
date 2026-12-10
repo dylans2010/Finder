@@ -3,11 +3,11 @@ import Foundation
 /// Blocking directory reads. The async entry points run off the caller's actor.
 nonisolated enum DirectoryLister {
     @concurrent
-    static func contents(of directory: URL) async throws -> [FileItem] {
+    static func contents(of directory: URL, includingHidden: Bool = false) async throws -> [FileItem] {
         let urls = try FileManager.default.contentsOfDirectory(
             at: directory,
             includingPropertiesForKeys: Array(FileItem.resourceKeys),
-            options: [.skipsHiddenFiles]
+            options: includingHidden ? [] : [.skipsHiddenFiles]
         )
         return urls.compactMap { FileItem(contentsOf: $0) }
     }
@@ -18,11 +18,11 @@ nonisolated enum DirectoryLister {
     }
 
     /// Names of the visible subfolders, in Finder order.
-    static func subdirectoryNames(of directory: URL) throws -> [String] {
+    static func subdirectoryNames(of directory: URL, includingHidden: Bool = false) throws -> [String] {
         try FileManager.default.contentsOfDirectory(
             at: directory,
             includingPropertiesForKeys: [.isDirectoryKey],
-            options: [.skipsHiddenFiles]
+            options: includingHidden ? [] : [.skipsHiddenFiles]
         )
         .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
         .map(\.lastPathComponent)

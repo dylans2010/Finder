@@ -114,8 +114,6 @@
 "Change the sort order" = "Hanova ny filaharana";
 "Clear Recents" = "Fafao ny vao haingana";
 "Copy Path" = "Adikao ny lalana";
-"Create a new file" = "Hamorona rakitra vaovao";
-"Create a new folder" = "Hamorona lahatahiry vaovao";
 "Delete Permanently…" = "Fafao tanteraka…";
 "Descending" = "Midina";
 "Devices" = "Fitaovana";
@@ -140,7 +138,6 @@
 "Permanently delete %@?" = "Fafana tanteraka ve %@?";
 "Recents" = "Vao haingana";
 "Refresh" = "Havaozy";
-"Reload this folder" = "Avereno alaina ity lahatahiry ity";
 "Remove from Recents" = "Esory amin'ny vao haingana";
 "Review…" = "Hamarino…";
 "Revoke Trust" = "Esory ny fahatokisana";
@@ -155,3 +152,38 @@
 "This operation cannot be undone." = "Tsy azo averina ity asa ity.";
 "Trust" = "Matokia";
 "Trust “%@”?" = "Hatokisana ve “%@”?";
+
+/* Permissions, access recovery and hidden files */
+"Access Not Allowed" = "Tsy azo idirana";
+"Add Folder…" = "Hanampy lahatahiry…";
+"Allowed" = "Azo atao";
+"Authorized Folders" = "Lahatahiry nahazoana alalana";
+"Can’t Be Determined" = "Tsy azo fantarina";
+"Choose Another Folder…" = "Misafidy lahatahiry hafa…";
+"Choose What Win Finder Can Access" = "Fidio izay azon'i Win Finder idirana";
+"Choose the folder Win Finder may access." = "Fidio ny lahatahiry azon'i Win Finder idirana.";
+"Continue" = "Tohizo";
+"Create a new folder or file" = "Hamorona lahatahiry na rakitra vaovao";
+"Folder Not Found" = "Tsy hita ny lahatahiry";
+"Folders you chose with Grant Access. Win Finder asks macOS to keep them available the next time it opens." = "Lahatahiry nofidinao tamin'ny Omeo alalana. Mangataka amin'ny macOS i Win Finder mba hitazona azy ireo amin'ny fisokafana manaraka.";
+"Full Disk Access" = "Fidirana feno amin'ny kapila";
+"Grant Access" = "Omeo alalana";
+"Grant Access…" = "Omeo alalana…";
+"Lets Win Finder browse every folder, including Mail, Messages, Safari data and other apps’ data. Turn it on for Win Finder in System Settings, then relaunch. It is optional: without it, macOS asks about protected folders one at a time." = "Mamela an'i Win Finder hijery ny lahatahiry rehetra, anisan'izany ny angon'ny Mail, Messages, Safari ary ny fampiharana hafa. Alefaso ho an'i Win Finder ao amin'ny Fandrindrana ny Rafitra, dia avereno sokafana. Tsy voatery: raha tsy misy izany dia manontany tsirairay momba ny lahatahiry voaaro ny macOS.";
+"New" = "Vaovao";
+"Not Allowed" = "Tsy azo atao";
+"Not Requested" = "Tsy nangatahina";
+"Open System Settings" = "Sokafy ny Fandrindrana ny Rafitra";
+"Permission Denied" = "Nolavina ny alalana";
+"Permissions" = "Alalana";
+"Relaunch Win Finder" = "Avereno sokafana i Win Finder";
+"Request Access" = "Mangataha alalana";
+"Show Hidden Files" = "Asehoy ny rakitra miafina";
+"The disk or server holding this folder isn’t responding. Check that it is connected." = "Tsy mamaly ny kapila na mpizara misy ity lahatahiry ity. Hamarino raha mifandray izy.";
+"This folder no longer exists. It may have been moved or deleted." = "Tsy misy intsony ity lahatahiry ity. Mety nafindra na nofafana izy.";
+"Try Again" = "Andramo indray";
+"Volume Unavailable" = "Tsy azo ny kapila";
+"Your user account doesn’t have permission to view this folder’s contents." = "Tsy manana alalana hijery ny ao anatin'ity lahatahiry ity ny kaontinao.";
+"macOS asks once for each of these folders, and for removable and network volumes, the first time Win Finder opens them. If you chose Don’t Allow, change it in System Settings ▸ Privacy & Security ▸ Files and Folders." = "Manontany indray mandeha isaky ny lahatahiry ireo ny macOS, ary koa ho an'ny kapila azo esorina sy ny an'ny tambajotra, amin'ny fotoana voalohany anokafan'i Win Finder azy. Raha nisafidy Aza avela ianao, ovay ao amin'ny Fandrindrana ny Rafitra ▸ Tsiambaratelo sy Fiarovana ▸ Rakitra sy Lahatahiry.";
+"macOS is protecting this folder. Grant Win Finder access to it, or allow access in System Settings." = "Miaro ity lahatahiry ity ny macOS. Omeo alalana i Win Finder hiditra ao, na aleo ao amin'ny Fandrindrana ny Rafitra.";
+"macOS protects some of your folders. You decide which ones Win Finder may open, and you can change this at any time in Settings ▸ Permissions." = "Miaro ny sasany amin'ny lahatahirinao ny macOS. Ianao no manapaka izay azon'i Win Finder sokafana, ary azonao ovaina amin'ny fotoana rehetra ao amin'ny Fandrindrana ▸ Alalana.";

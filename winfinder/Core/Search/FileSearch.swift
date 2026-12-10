@@ -54,12 +54,12 @@ nonisolated enum FileSearch {
     /// Recursively searches `base`, off the caller's actor. Returns nil when the
     /// surrounding task is cancelled, so stale results are never published.
     @concurrent
-    static func run(query: String, in base: URL) async -> Outcome? {
+    static func run(query: String, in base: URL, includingHidden: Bool = false) async -> Outcome? {
         guard let pattern = SearchPattern(query) else { return Outcome() }
         guard let enumerator = FileManager.default.enumerator(
             at: base,
             includingPropertiesForKeys: Array(FileItem.resourceKeys),
-            options: [.skipsHiddenFiles],
+            options: includingHidden ? [] : [.skipsHiddenFiles],
             errorHandler: { _, _ in true }   // unreadable subfolders are skipped, not fatal
         ) else { return Outcome() }
 

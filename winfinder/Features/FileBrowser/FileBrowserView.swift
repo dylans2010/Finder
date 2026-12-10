@@ -9,8 +9,14 @@ struct FileBrowserView: View {
         VStack(spacing: 0) {
             PathBar(session: session)
             Divider()
-            FileTableView(session: session)
-                .overlay { emptyState }
+            if let failure = model.loadFailure {
+                // No table here: an unreadable folder must not look like an empty one.
+                FolderFailureView(failure: failure, session: session)
+            } else {
+                FileTableView(session: session)
+                    .overlay { emptyState }
+            }
+            Divider()
             StatusBar(model: model)
         }
         .alert(newItemTitle, isPresented: isPresenting(\.isNewItem)) {
@@ -47,10 +53,6 @@ struct FileBrowserView: View {
     private var emptyState: some View {
         if !model.displayed.isEmpty {
             EmptyView()
-        } else if let error = model.loadError {
-            ContentUnavailableView(String(localized: "Folder Unavailable"), systemImage: "exclamationmark.triangle",
-                                   description: Text(error))
-                .allowsHitTesting(false)
         } else if model.isLoading || model.isSearching {
             ProgressView().controlSize(.small)
         } else if model.isShowingSearchResults {
@@ -122,6 +124,49 @@ private extension BrowserDialog {
         switch self {
         case .confirmTrash(let items), .confirmPermanentDelete(let items): items
         default: []
+        }
+    }
+}
+
+/// Shown in place of the file list when the folder cannot be read. Each kind of
+/// failure offers only the recovery actions that can actually resolve it.
+private struct FolderFailureView: View {
+    let failure: FolderLoadFailure
+    let session: BrowserSession
+
+    private var model: FileExplorerModel { session.model }
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(failure.title, systemImage: symbol)
+        } description: {
+            Text(failure.explanation)
+        } actions: {
+            switch failure {
+            case .privacyDenied:
+                Button(String(localized: "Grant Access…"), action: session.grantAccessToCurrentFolder)
+                    .primaryActionButtonStyle()
+                Button(String(localized: "Open System Settings")) { PrivacySettings.filesAndFolders.open() }
+                Button(String(localized: "Try Again"), action: model.reload)
+            case .permissionDenied, .volumeUnavailable:
+                Button(String(localized: "Try Again"), action: model.reload)
+                Button(String(localized: "Choose Another Folder…"), action: session.grantAccessToCurrentFolder)
+            case .notFound:
+                Button(String(localized: "Enclosing Folder"), action: model.navigateUp)
+                Button(String(localized: "Try Again"), action: model.reload)
+            case .other:
+                Button(String(localized: "Try Again"), action: model.reload)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var symbol: String {
+        switch failure {
+        case .privacyDenied, .permissionDenied: "lock"
+        case .notFound: "questionmark.folder"
+        case .volumeUnavailable: "externaldrive.badge.exclamationmark"
+        case .other: "exclamationmark.triangle"
         }
     }
 }

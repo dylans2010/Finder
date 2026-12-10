@@ -5,38 +5,41 @@ struct StatusBar: View {
     let model: FileExplorerModel
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text("\(model.displayed.count) items")
-            if model.searchIsTruncated {
-                Text("First 500 results — refine your search")
-            }
-            if !model.selection.isEmpty {
-                Text("\(model.selection.count) selected")
+        HStack(spacing: 10) {
+            if let failure = model.loadFailure {
+                Text(failure.title)
+            } else {
+                Text("\(model.displayed.count) items")
+                if model.searchIsTruncated {
+                    Text("First 500 results — refine your search")
+                }
+                if !model.selection.isEmpty {
+                    Text("\(model.selection.count) selected")
+                }
             }
             Spacer()
             if model.isSearching {
-                ProgressView().controlSize(.small)
+                ProgressView().controlSize(.mini)
                     .accessibilityLabel(String(localized: "Searching"))
             }
             if model.isCompressing {
-                ProgressView().controlSize(.small)
+                ProgressView().controlSize(.mini)
                 Text("Creating archive…")
                 cancelButton(action: model.cancelCompression)
             }
             if model.isTransferring {
                 ProgressView(value: Double(model.transferCompleted), total: Double(max(model.transferTotal, 1)))
+                    .controlSize(.small)
                     .frame(width: 80)
                 Text("Transferring \(model.transferCompleted) of \(model.transferTotal)")
                     .monospacedDigit()
                 cancelButton(action: model.cancelTransfer)
             }
         }
-        .font(.callout)
+        .font(.caption)
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 12)
-        .frame(height: 26)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .padding(.horizontal, 10)
+        .frame(height: 20)
         .accessibilityElement(children: .contain)
     }
 
@@ -44,6 +47,7 @@ struct StatusBar: View {
         Button(String(localized: "Cancel"), systemImage: "xmark.circle.fill", action: action)
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
+            .controlSize(.small)
             .help(String(localized: "Cancel"))
     }
 }

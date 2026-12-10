@@ -115,7 +115,7 @@ struct BrowserModelTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: root.path)
         let model = FileExplorerModel(startPath: root.path)
         await model.refresh()
-        #expect(model.loadError != nil)
+        #expect(model.loadFailure == .permissionDenied)
         #expect(model.displayed.isEmpty)
     }
 
@@ -270,5 +270,70 @@ struct ExtensionTests {
             guard let failure = error as? ExtensionRunner.Failure else { return false }
             return failure.status == 3 && failure.output == "boom"
         }
+    }
+}
+
+@Suite(.serialized) @MainActor
+struct PermissionTests {
+    @Test func failuresAreClassifiedByUnderlyingCause() {
+        func cocoa(_ code: Int, posix: Int32) -> NSError {
+            NSError(domain: NSCocoaErrorDomain, code: code,
+                    userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(posix))])
+        }
+        // The privacy system answers EPERM; file permissions answer EACCES.
+        #expect(FolderLoadFailure(error: cocoa(NSFileReadNoPermissionError, posix: EPERM)) == .privacyDenied)
+        #expect(FolderLoadFailure(error: cocoa(NSFileReadNoPermissionError, posix: EACCES)) == .permissionDenied)
+        #expect(FolderLoadFailure(error: cocoa(NSFileReadNoSuchFileError, posix: ENOENT)) == .notFound)
+        #expect(FolderLoadFailure(error: NSError(domain: NSPOSIXErrorDomain, code: Int(EIO))) == .volumeUnavailable)
+        #expect(FolderLoadFailure(error: NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError)) == .permissionDenied)
+        if case .other = FolderLoadFailure(error: NSError(domain: "x", code: 1)) {} else { Issue.record("expected .other") }
+    }
+
+    @Test func hiddenFilesAreListedAndSearchedOnlyWhenEnabled() async throws {
+        let root = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data().write(to: root.appendingPathComponent(".secret.txt"))
+        try Data().write(to: root.appendingPathComponent("plain.txt"))
+        let model = FileExplorerModel(startPath: root.path)
+        await model.refresh()
+        #expect(model.displayed.map(\.name) == ["plain.txt"])
+        model.showsHiddenFiles = true
+        await model.refresh()
+        #expect(model.displayed.map(\.name) == [".secret.txt", "plain.txt"])
+        model.searchText = ".txt"
+        for _ in 0..<200 where model.isSearching { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model.displayed.count == 2)
+    }
+
+    @Test func browsingUpdatesProtectedFolderStatusWithoutProbing() throws {
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PermissionsStore(defaults: defaults)
+        let folder = try #require(ProtectedFolder.all.first)
+        let path = try #require(folder.url?.path)
+        #expect(store.status(of: folder) == .notRequested)
+        store.noteAccess(to: path, failure: .privacyDenied)
+        #expect(store.status(of: folder) == .denied)
+        store.noteAccess(to: path, failure: nil)
+        #expect(store.status(of: folder) == .granted)
+        store.noteAccess(to: "/somewhere/else", failure: .privacyDenied)
+        #expect(store.status(of: folder) == .granted)
+    }
+
+    @Test func unresolvableFolderAuthorizationsAreDroppedOnRestore() throws {
+        let root = try makeFixture()
+        let (defaults, suite) = makeDefaults()
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            defaults.removePersistentDomain(forName: suite)
+        }
+        let valid = try root.bookmarkData()
+        defaults.set([root.path: valid, "/gone": Data("not a bookmark".utf8)], forKey: PreferenceKey.folderBookmarks)
+        let store = FolderAccessStore(defaults: defaults)
+        store.restore()
+        #expect(store.authorizedPaths == [root.path])
+        store.revoke(root.path)
+        #expect(store.authorizedPaths.isEmpty)
+        #expect((defaults.dictionary(forKey: PreferenceKey.folderBookmarks) ?? [:]).isEmpty)
     }
 }

@@ -6,8 +6,13 @@ final class AppServices {
     let volumes = VolumeMonitor()
     let extensions = ExtensionStore()
     let router = WindowRouter()
+    let permissions = PermissionsStore()
+    let folderAccess = FolderAccessStore()
 
     func start() {
+        // Before anything is listed, so saved authorizations are already active.
+        folderAccess.restore()
+        permissions.start()
         volumes.start()
         extensions.start()
     }

@@ -2,7 +2,22 @@
 
 ## Unreleased
 
+### Permissions
+- First-launch guide and a Settings ▸ Permissions pane showing Full Disk Access
+  and per-folder status as actually observed, with buttons for System Settings,
+  requesting access and relaunching. Status is rechecked when the app becomes active.
+- A folder that cannot be read is no longer shown as an empty list. The reason
+  (privacy protection, file permissions, missing folder, unresponsive volume) is
+  shown with the recovery actions that apply, including Grant Access through the
+  system open panel; granted folders are remembered with bookmarks.
+- Show Hidden Files (`Shift+Cmd+.`).
+- Remove the `com.apple.security.files.all` entitlement, which is not a real
+  entitlement and never had an effect. See `docs/permissions.md`.
+
 ### Interface
+- Compact path bar: left-aligned breadcrumbs with folder icons, no glass capsule.
+- File list without alternating stripes; monochrome sidebar symbols; slimmer
+  status bar; toolbar reduced to navigation, New, Sort and Actions.
 - Rebuild the window on native controls: `NSTableView` file list (native selection,
   sort indicators, resizable columns, type-select, inline rename with `F2`),
   SwiftUI toolbar with overflow, `.searchable` search field, collapsible sidebar

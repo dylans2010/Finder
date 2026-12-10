@@ -114,8 +114,6 @@
 "Change the sort order" = "Sortierung ändern";
 "Clear Recents" = "Verlauf löschen";
 "Copy Path" = "Pfad kopieren";
-"Create a new file" = "Neue Datei erstellen";
-"Create a new folder" = "Neuen Ordner erstellen";
 "Delete Permanently…" = "Endgültig löschen …";
 "Descending" = "Absteigend";
 "Devices" = "Geräte";
@@ -140,7 +138,6 @@
 "Permanently delete %@?" = "%@ endgültig löschen?";
 "Recents" = "Zuletzt benutzt";
 "Refresh" = "Aktualisieren";
-"Reload this folder" = "Diesen Ordner neu laden";
 "Remove from Recents" = "Aus dem Verlauf entfernen";
 "Review…" = "Prüfen …";
 "Revoke Trust" = "Vertrauen entziehen";
@@ -155,3 +152,38 @@
 "This operation cannot be undone." = "Dieser Vorgang kann nicht widerrufen werden.";
 "Trust" = "Vertrauen";
 "Trust “%@”?" = "„%@“ vertrauen?";
+
+/* Permissions, access recovery and hidden files */
+"Access Not Allowed" = "Zugriff nicht erlaubt";
+"Add Folder…" = "Ordner hinzufügen …";
+"Allowed" = "Erlaubt";
+"Authorized Folders" = "Autorisierte Ordner";
+"Can’t Be Determined" = "Nicht feststellbar";
+"Choose Another Folder…" = "Anderen Ordner wählen …";
+"Choose What Win Finder Can Access" = "Lege fest, worauf Win Finder zugreifen darf";
+"Choose the folder Win Finder may access." = "Wähle den Ordner, auf den Win Finder zugreifen darf.";
+"Continue" = "Fortfahren";
+"Create a new folder or file" = "Neuen Ordner oder neue Datei erstellen";
+"Folder Not Found" = "Ordner nicht gefunden";
+"Folders you chose with Grant Access. Win Finder asks macOS to keep them available the next time it opens." = "Ordner, die du mit „Zugriff erlauben“ gewählt hast. Win Finder bittet macOS, sie beim nächsten Start verfügbar zu halten.";
+"Full Disk Access" = "Festplattenvollzugriff";
+"Grant Access" = "Zugriff erlauben";
+"Grant Access…" = "Zugriff erlauben …";
+"Lets Win Finder browse every folder, including Mail, Messages, Safari data and other apps’ data. Turn it on for Win Finder in System Settings, then relaunch. It is optional: without it, macOS asks about protected folders one at a time." = "Erlaubt Win Finder, jeden Ordner zu durchsuchen, einschließlich der Daten von Mail, Nachrichten, Safari und anderen Apps. Aktiviere ihn für Win Finder in den Systemeinstellungen und starte die App neu. Er ist optional: Ohne ihn fragt macOS für jeden geschützten Ordner einzeln.";
+"New" = "Neu";
+"Not Allowed" = "Nicht erlaubt";
+"Not Requested" = "Nicht angefragt";
+"Open System Settings" = "Systemeinstellungen öffnen";
+"Permission Denied" = "Zugriff verweigert";
+"Permissions" = "Berechtigungen";
+"Relaunch Win Finder" = "Win Finder neu starten";
+"Request Access" = "Zugriff anfragen";
+"Show Hidden Files" = "Versteckte Dateien anzeigen";
+"The disk or server holding this folder isn’t responding. Check that it is connected." = "Das Laufwerk oder der Server mit diesem Ordner reagiert nicht. Prüfe, ob es verbunden ist.";
+"This folder no longer exists. It may have been moved or deleted." = "Dieser Ordner existiert nicht mehr. Er wurde möglicherweise bewegt oder gelöscht.";
+"Try Again" = "Erneut versuchen";
+"Volume Unavailable" = "Volume nicht verfügbar";
+"Your user account doesn’t have permission to view this folder’s contents." = "Dein Benutzeraccount hat keine Berechtigung, den Inhalt dieses Ordners anzuzeigen.";
+"macOS asks once for each of these folders, and for removable and network volumes, the first time Win Finder opens them. If you chose Don’t Allow, change it in System Settings ▸ Privacy & Security ▸ Files and Folders." = "macOS fragt einmal für jeden dieser Ordner sowie für Wechsel- und Netzwerkvolumes, wenn Win Finder sie zum ersten Mal öffnet. Wenn du „Nicht erlauben“ gewählt hast, ändere es unter Systemeinstellungen ▸ Datenschutz & Sicherheit ▸ Dateien & Ordner.";
+"macOS is protecting this folder. Grant Win Finder access to it, or allow access in System Settings." = "macOS schützt diesen Ordner. Erlaube Win Finder den Zugriff oder gib ihn in den Systemeinstellungen frei.";
+"macOS protects some of your folders. You decide which ones Win Finder may open, and you can change this at any time in Settings ▸ Permissions." = "macOS schützt einige deiner Ordner. Du entscheidest, welche Win Finder öffnen darf, und kannst das jederzeit unter Einstellungen ▸ Berechtigungen ändern.";

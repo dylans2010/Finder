@@ -5,6 +5,7 @@ import SwiftUI
 /// and can never act on a background window.
 struct BrowserCommands: Commands {
     @FocusedValue(BrowserSession.self) private var session
+    @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
 
     private static let f2 = KeyEquivalent(Character(UnicodeScalar(NSF2FunctionKey)!))
 
@@ -50,6 +51,8 @@ struct BrowserCommands: Commands {
                 .keyboardShortcut("l")
             Button(String(localized: "Refresh")) { model?.reload() }
                 .keyboardShortcut("r")
+            Toggle(String(localized: "Show Hidden Files"), isOn: $showHiddenFiles)
+                .keyboardShortcut(".", modifiers: [.command, .shift])
             Divider()
         }
     }

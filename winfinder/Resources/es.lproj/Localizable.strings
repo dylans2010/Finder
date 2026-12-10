@@ -114,8 +114,6 @@
 "Change the sort order" = "Cambiar el orden";
 "Clear Recents" = "Borrar recientes";
 "Copy Path" = "Copiar ruta";
-"Create a new file" = "Crear un archivo nuevo";
-"Create a new folder" = "Crear una carpeta nueva";
 "Delete Permanently…" = "Eliminar permanentemente…";
 "Descending" = "Descendente";
 "Devices" = "Dispositivos";
@@ -140,7 +138,6 @@
 "Permanently delete %@?" = "¿Eliminar permanentemente %@?";
 "Recents" = "Recientes";
 "Refresh" = "Actualizar";
-"Reload this folder" = "Recargar esta carpeta";
 "Remove from Recents" = "Eliminar de recientes";
 "Review…" = "Revisar…";
 "Revoke Trust" = "Revocar confianza";
@@ -155,3 +152,38 @@
 "This operation cannot be undone." = "Esta operación no se puede deshacer.";
 "Trust" = "Confiar";
 "Trust “%@”?" = "¿Confiar en “%@”?";
+
+/* Permissions, access recovery and hidden files */
+"Access Not Allowed" = "Acceso no permitido";
+"Add Folder…" = "Añadir carpeta…";
+"Allowed" = "Permitido";
+"Authorized Folders" = "Carpetas autorizadas";
+"Can’t Be Determined" = "No se puede determinar";
+"Choose Another Folder…" = "Elegir otra carpeta…";
+"Choose What Win Finder Can Access" = "Elige a qué puede acceder Win Finder";
+"Choose the folder Win Finder may access." = "Elige la carpeta a la que Win Finder puede acceder.";
+"Continue" = "Continuar";
+"Create a new folder or file" = "Crear una carpeta o un archivo nuevo";
+"Folder Not Found" = "Carpeta no encontrada";
+"Folders you chose with Grant Access. Win Finder asks macOS to keep them available the next time it opens." = "Carpetas que elegiste con Permitir acceso. Win Finder pide a macOS que sigan disponibles la próxima vez que se abra.";
+"Full Disk Access" = "Acceso total al disco";
+"Grant Access" = "Permitir acceso";
+"Grant Access…" = "Permitir acceso…";
+"Lets Win Finder browse every folder, including Mail, Messages, Safari data and other apps’ data. Turn it on for Win Finder in System Settings, then relaunch. It is optional: without it, macOS asks about protected folders one at a time." = "Permite a Win Finder explorar todas las carpetas, incluidos los datos de Mail, Mensajes, Safari y otras apps. Actívalo para Win Finder en Ajustes del Sistema y vuelve a abrir la app. Es opcional: sin él, macOS pregunta por cada carpeta protegida.";
+"New" = "Nuevo";
+"Not Allowed" = "No permitido";
+"Not Requested" = "No solicitado";
+"Open System Settings" = "Abrir Ajustes del Sistema";
+"Permission Denied" = "Permiso denegado";
+"Permissions" = "Permisos";
+"Relaunch Win Finder" = "Reiniciar Win Finder";
+"Request Access" = "Solicitar acceso";
+"Show Hidden Files" = "Mostrar archivos ocultos";
+"The disk or server holding this folder isn’t responding. Check that it is connected." = "El disco o servidor que contiene esta carpeta no responde. Comprueba que esté conectado.";
+"This folder no longer exists. It may have been moved or deleted." = "Esta carpeta ya no existe. Puede que se haya movido o eliminado.";
+"Try Again" = "Reintentar";
+"Volume Unavailable" = "Volumen no disponible";
+"Your user account doesn’t have permission to view this folder’s contents." = "Tu cuenta de usuario no tiene permiso para ver el contenido de esta carpeta.";
+"macOS asks once for each of these folders, and for removable and network volumes, the first time Win Finder opens them. If you chose Don’t Allow, change it in System Settings ▸ Privacy & Security ▸ Files and Folders." = "macOS pregunta una vez por cada una de estas carpetas, y por los volúmenes extraíbles y de red, la primera vez que Win Finder las abre. Si elegiste No permitir, cámbialo en Ajustes del Sistema ▸ Privacidad y seguridad ▸ Archivos y carpetas.";
+"macOS is protecting this folder. Grant Win Finder access to it, or allow access in System Settings." = "macOS protege esta carpeta. Permite el acceso a Win Finder o autorízalo en Ajustes del Sistema.";
+"macOS protects some of your folders. You decide which ones Win Finder may open, and you can change this at any time in Settings ▸ Permissions." = "macOS protege algunas de tus carpetas. Tú decides cuáles puede abrir Win Finder y puedes cambiarlo en cualquier momento en Ajustes ▸ Permisos.";

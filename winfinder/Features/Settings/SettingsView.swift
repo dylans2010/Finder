@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsTab: String {
-    case general, extensions
+    case general, permissions, extensions
 
     /// Chooses the tab shown the next time the Settings window opens.
     static func select(_ tab: SettingsTab) {
@@ -17,6 +17,9 @@ struct SettingsView: View {
             GeneralSettingsView()
                 .tabItem { Label(String(localized: "General"), systemImage: "gearshape") }
                 .tag(SettingsTab.general)
+            PermissionsSettingsView()
+                .tabItem { Label(String(localized: "Permissions"), systemImage: "lock.shield") }
+                .tag(SettingsTab.permissions)
             ExtensionsSettingsView()
                 .tabItem { Label(String(localized: "Extensions"), systemImage: "puzzlepiece.extension") }
                 .tag(SettingsTab.extensions)
@@ -27,9 +30,13 @@ struct SettingsView: View {
 
 private struct GeneralSettingsView: View {
     @AppStorage(PreferenceKey.useAsDefaultFolderHandler) private var useAsDefaultHandler = false
+    @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
 
     var body: some View {
         Form {
+            Section {
+                Toggle(String(localized: "Show Hidden Files"), isOn: $showHiddenFiles)
+            }
             Section {
                 Toggle("Use Win Finder as default folder handler", isOn: $useAsDefaultHandler)
                     .onChange(of: useAsDefaultHandler) { _, enabled in

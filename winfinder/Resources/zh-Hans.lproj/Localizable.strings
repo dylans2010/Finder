@@ -114,8 +114,6 @@
 "Change the sort order" = "更改排序方式";
 "Clear Recents" = "清除最近使用";
 "Copy Path" = "拷贝路径";
-"Create a new file" = "新建文件";
-"Create a new folder" = "新建文件夹";
 "Delete Permanently…" = "永久删除…";
 "Descending" = "降序";
 "Devices" = "设备";
@@ -140,7 +138,6 @@
 "Permanently delete %@?" = "要永久删除%@吗？";
 "Recents" = "最近使用";
 "Refresh" = "刷新";
-"Reload this folder" = "重新载入此文件夹";
 "Remove from Recents" = "从最近使用中移除";
 "Review…" = "审核…";
 "Revoke Trust" = "撤销信任";
@@ -155,3 +152,38 @@
 "This operation cannot be undone." = "此操作无法撤销。";
 "Trust" = "信任";
 "Trust “%@”?" = "要信任“%@”吗？";
+
+/* Permissions, access recovery and hidden files */
+"Access Not Allowed" = "不允许访问";
+"Add Folder…" = "添加文件夹…";
+"Allowed" = "已允许";
+"Authorized Folders" = "已授权的文件夹";
+"Can’t Be Determined" = "无法确定";
+"Choose Another Folder…" = "选取其他文件夹…";
+"Choose What Win Finder Can Access" = "选择 Win Finder 可以访问的内容";
+"Choose the folder Win Finder may access." = "选取 Win Finder 可以访问的文件夹。";
+"Continue" = "继续";
+"Create a new folder or file" = "新建文件夹或文件";
+"Folder Not Found" = "未找到文件夹";
+"Folders you chose with Grant Access. Win Finder asks macOS to keep them available the next time it opens." = "你通过“授予访问权限”选取的文件夹。Win Finder 会请求 macOS 在下次打开时保持它们可用。";
+"Full Disk Access" = "完全磁盘访问权限";
+"Grant Access" = "授予访问权限";
+"Grant Access…" = "授予访问权限…";
+"Lets Win Finder browse every folder, including Mail, Messages, Safari data and other apps’ data. Turn it on for Win Finder in System Settings, then relaunch. It is optional: without it, macOS asks about protected folders one at a time." = "允许 Win Finder 浏览所有文件夹，包括“邮件”“信息”、Safari 浏览器及其他 App 的数据。请在“系统设置”中为 Win Finder 打开此权限，然后重新启动。此权限是可选的：未开启时，macOS 会逐个询问受保护的文件夹。";
+"New" = "新建";
+"Not Allowed" = "不允许";
+"Not Requested" = "未请求";
+"Open System Settings" = "打开系统设置";
+"Permission Denied" = "权限被拒绝";
+"Permissions" = "权限";
+"Relaunch Win Finder" = "重新启动 Win Finder";
+"Request Access" = "请求访问";
+"Show Hidden Files" = "显示隐藏文件";
+"The disk or server holding this folder isn’t responding. Check that it is connected." = "存放此文件夹的磁盘或服务器没有响应。请检查它是否已连接。";
+"This folder no longer exists. It may have been moved or deleted." = "此文件夹已不存在。它可能已被移动或删除。";
+"Try Again" = "重试";
+"Volume Unavailable" = "宗卷不可用";
+"Your user account doesn’t have permission to view this folder’s contents." = "你的用户账户没有查看此文件夹内容的权限。";
+"macOS asks once for each of these folders, and for removable and network volumes, the first time Win Finder opens them. If you chose Don’t Allow, change it in System Settings ▸ Privacy & Security ▸ Files and Folders." = "Win Finder 首次打开这些文件夹以及可移除宗卷和网络宗卷时，macOS 会各询问一次。如果你选择了“不允许”，请在“系统设置”▸“隐私与安全性”▸“文件和文件夹”中更改。";
+"macOS is protecting this folder. Grant Win Finder access to it, or allow access in System Settings." = "macOS 正在保护此文件夹。请授予 Win Finder 访问权限，或在“系统设置”中允许访问。";
+"macOS protects some of your folders. You decide which ones Win Finder may open, and you can change this at any time in Settings ▸ Permissions." = "macOS 会保护你的部分文件夹。由你决定 Win Finder 可以打开哪些文件夹，并可随时在“设置”▸“权限”中更改。";
