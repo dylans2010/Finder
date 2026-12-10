@@ -1,3 +1,4 @@
+import OSLog
 import QuickLookThumbnailing
 import SwiftUI
 
@@ -5,6 +6,8 @@ import SwiftUI
 /// Everything is loaded off the main actor and reloaded when `url` changes.
 struct FileInfoSections: View {
     let url: URL
+    /// Get Info offers to copy the shown fields as text.
+    var showsCopyInformation = false
     @Environment(BrowserSession.self) private var session: BrowserSession?
 
     @State private var details: FileDetails?
@@ -13,6 +16,9 @@ struct FileInfoSections: View {
     @State private var statistics: FolderStatistics?
     @State private var isComputingStatistics = false
     @State private var statisticsTask: Task<Void, Never>?
+    @State private var attributes: ExtendedAttributeInfo?
+    /// A failed change, shown in place when there is no window to report it to.
+    @State private var actionError: String?
 
     var body: some View {
         Group {
@@ -20,11 +26,8 @@ struct FileInfoSections: View {
                 header(details)
                 general(details)
                 if details.isDirectory { folderSection }
-                if details.imagePixelSize != nil || details.pdfPageCount != nil || !details.imageMetadata.isEmpty
-                    || !details.mediaMetadata.isEmpty {
-                    moreInfo(details)
-                }
-                if let preview = details.textPreview { textPreview(preview) }
+                if hasMoreInfo(details) { moreInfo(details) }
+                if !details.isDirectory { PreviewSection(url: url, textPreview: details.textPreview) }
                 permissions(details)
                 if !details.isDirectory {
                     ChecksumSection(url: url)
@@ -46,9 +49,10 @@ struct FileInfoSections: View {
         loadError = nil
         thumbnail = nil
         statistics = nil
+        attributes = nil
+        actionError = nil
         isComputingStatistics = false
-        do { details = try await FileDetails.load(url) }
-        catch { loadError = error.localizedDescription }
+        await refresh()
         let request = QLThumbnailGenerator.Request(
             fileAt: url, size: CGSize(width: 192, height: 192),
             scale: NSScreen.main?.backingScaleFactor ?? 2, representationTypes: .all)
@@ -56,6 +60,53 @@ struct FileInfoSections: View {
            !Task.isCancelled {
             thumbnail = representation.nsImage
         }
+    }
+
+    /// Rereads the item after a change, keeping folder statistics and the thumbnail.
+    private func refresh() async {
+        let url = url
+        do {
+            let loaded = try await FileDetails.load(url)
+            let loadedAttributes = await ExtendedAttributeInfo.load(url)
+            guard url == self.url else { return }
+            details = loaded
+            attributes = loadedAttributes
+        } catch {
+            guard url == self.url else { return }
+            loadError = error.localizedDescription
+        }
+    }
+
+    private func report(_ error: Error, path: String) {
+        if let session {
+            session.model.reportError(error, path: path)
+        } else {
+            Log.fileOperations.error("\(path, privacy: .private): \(error.localizedDescription, privacy: .public)")
+            actionError = error.localizedDescription
+        }
+    }
+
+    private func setFlag(_ flag: FileFlags.Flag, to value: Bool) {
+        let url = url
+        actionError = nil
+        Task {
+            do { try await FileFlags.set(flag, to: value, on: url) }
+            catch { report(error, path: url.path) }
+            if flag == .hidden { session?.model.reload() }
+            await refresh()
+        }
+    }
+
+    private func reveal(_ item: URL) {
+        guard let session else {
+            NSWorkspace.shared.activateFileViewerSelecting([item])
+            return
+        }
+        let folder = item.deletingLastPathComponent().path
+        let isCurrent = folder == session.model.currentPath
+        guard session.model.navigate(to: folder) else { return }
+        session.model.pendingSelectURL = item
+        if isCurrent { session.model.reload() }
     }
 
     // MARK: Sections
@@ -75,13 +126,20 @@ struct FileInfoSections: View {
                 if let kind = details.kind {
                     Text(kind).font(.callout).foregroundStyle(.secondary)
                 }
+                if showsCopyInformation {
+                    Button(String(localized: "Copy Information"), systemImage: "doc.on.doc") {
+                        let text = FileInfoSummary.text(details: details, attributes: attributes, statistics: statistics)
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(text, forType: .string)
+                    }
+                }
             }
             .frame(maxWidth: .infinity)
         }
     }
 
     private func general(_ details: FileDetails) -> some View {
-        Section(String(localized: "General")) {
+        CollapsibleSection(.general) {
             row(String(localized: "Where"), (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
             if let size = details.size {
                 row(String(localized: "Size"), ByteCountFormatter.string(fromByteCount: size, countStyle: .file))
@@ -93,23 +151,33 @@ struct FileInfoSections: View {
             row(String(localized: "Modified"), details.modified?.formatted(date: .abbreviated, time: .shortened))
             row(String(localized: "Last Opened"), details.lastOpened?.formatted(date: .abbreviated, time: .shortened))
             row(String(localized: "Type Identifier"), details.typeIdentifier)
-            row(String(localized: "Tags"), details.tags.joined(separator: ", "))
+            TagEditorRow(url: url, tags: details.tags) { error in
+                if let error { report(error, path: url.path) }
+                Task { await refresh() }
+            }
             if details.isSymbolicLink { row(String(localized: "Link Target"), details.linkDestination) }
             if details.isAlias { row(String(localized: "Alias Target"), details.linkDestination) }
             if details.isPackage { row(String(localized: "Package"), String(localized: "Yes")) }
-            if details.isHidden { row(String(localized: "Hidden"), String(localized: "Yes")) }
-            if details.isLocked { row(String(localized: "Locked"), String(localized: "Yes")) }
+            Toggle(String(localized: "Locked"), isOn: Binding(
+                get: { details.isLocked }, set: { setFlag(.locked, to: $0) }))
+            Toggle(String(localized: "Hidden"), isOn: Binding(
+                get: { details.isHidden }, set: { setFlag(.hidden, to: $0) }))
+            if let actionError {
+                Label(actionError, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+            }
         }
     }
 
     private var folderSection: some View {
-        Section(String(localized: "Contents")) {
+        CollapsibleSection(.contents) {
             if let statistics {
                 row(String(localized: "Files"), statistics.fileCount.formatted())
                 row(String(localized: "Folders"), statistics.folderCount.formatted())
                 row(String(localized: "Hidden Items"), statistics.hiddenCount.formatted())
+                row(String(localized: "Empty Folders"), statistics.emptyFolderCount.formatted())
                 row(String(localized: "Size"), ByteCountFormatter.string(fromByteCount: statistics.totalSize, countStyle: .file))
                 row(String(localized: "On Disk"), ByteCountFormatter.string(fromByteCount: statistics.allocatedSize, countStyle: .file))
+                folderExtras(statistics)
             } else if isComputingStatistics {
                 HStack {
                     ProgressView().controlSize(.small)
@@ -127,6 +195,46 @@ struct FileInfoSections: View {
         }
     }
 
+    @ViewBuilder
+    private func folderExtras(_ statistics: FolderStatistics) -> some View {
+        if !statistics.largestFiles.isEmpty {
+            subheading(String(localized: "Largest Files"))
+            ForEach(statistics.largestFiles, id: \.url) { file in
+                itemRow(file.url, ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file))
+            }
+        }
+        if !statistics.extensionCounts.isEmpty {
+            subheading(String(localized: "File Types"))
+            ForEach(statistics.extensionCounts, id: \.pathExtension) { entry in
+                row(FileInfoSummary.extensionLabel(entry.pathExtension), entry.count.formatted())
+            }
+        }
+        if !statistics.recentItems.isEmpty {
+            subheading(String(localized: "Recently Modified"))
+            ForEach(statistics.recentItems, id: \.url) { item in
+                itemRow(item.url, item.modified.formatted(date: .abbreviated, time: .shortened))
+            }
+        }
+    }
+
+    private func subheading(_ title: String) -> some View {
+        Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+    }
+
+    private func itemRow(_ item: URL, _ value: String) -> some View {
+        LabeledContent {
+            HStack(spacing: 4) {
+                Text(value).monospacedDigit()
+                Button(String(localized: "Show"), systemImage: "arrow.right.circle") { reveal(item) }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help(String(localized: "Show in Folder"))
+            }
+        } label: {
+            Text(item.lastPathComponent).lineLimit(1).truncationMode(.middle).help(item.path)
+        }
+    }
+
     private func computeStatistics() {
         isComputingStatistics = true
         let folder = url
@@ -138,8 +246,13 @@ struct FileInfoSections: View {
         }
     }
 
+    private func hasMoreInfo(_ details: FileDetails) -> Bool {
+        details.imagePixelSize != nil || details.pdfPageCount != nil || !details.imageMetadata.isEmpty
+            || !details.mediaMetadata.isEmpty || !(attributes?.isEmpty ?? true)
+    }
+
     private func moreInfo(_ details: FileDetails) -> some View {
-        Section(String(localized: "More Info")) {
+        CollapsibleSection(.moreInfo) {
             if let size = details.imagePixelSize {
                 row(String(localized: "Dimensions"), "\(Int(size.width)) × \(Int(size.height))")
             }
@@ -152,11 +265,27 @@ struct FileInfoSections: View {
             ForEach(details.mediaMetadata, id: \.label) { fact in
                 row(fact.label, fact.value)
             }
+            if let attributes {
+                row(String(localized: "Where From"), attributes.whereFroms.joined(separator: "\n"))
+                if let quarantine = attributes.quarantine {
+                    row(String(localized: "Quarantined By"), quarantine.agent)
+                    row(String(localized: "Quarantined"), quarantine.date?.formatted(date: .abbreviated, time: .shortened))
+                    row(String(localized: "Opened Before"), quarantine.isUserApproved ? String(localized: "Yes") : String(localized: "No"))
+                }
+                if !attributes.names.isEmpty {
+                    LabeledContent(String(localized: "Extended Attributes")) {
+                        Text(attributes.names.joined(separator: "\n"))
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+            }
         }
     }
 
     private func permissions(_ details: FileDetails) -> some View {
-        Section(String(localized: "Permissions")) {
+        CollapsibleSection(.permissions) {
             row(String(localized: "Owner"), details.owner)
             row(String(localized: "Group"), details.group)
             row(String(localized: "Mode"), details.permissionsDescription)
@@ -171,18 +300,8 @@ struct FileInfoSections: View {
                 }
             }
             if session != nil, details.posixPermissions != nil {
-                PermissionEditor(url: url, currentMode: details.posixPermissions ?? 0) { await load() }
+                PermissionEditor(url: url, currentMode: details.posixPermissions ?? 0) { await refresh() }
             }
-        }
-    }
-
-    private func textPreview(_ text: String) -> some View {
-        Section(String(localized: "Preview")) {
-            Text(text)
-                .font(.caption.monospaced())
-                .lineLimit(12)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -209,7 +328,7 @@ private struct ChecksumSection: View {
     @State private var task: Task<Void, Never>?
 
     var body: some View {
-        Section {
+        CollapsibleSection(.checksum) {
             Picker(String(localized: "Algorithm"), selection: $algorithm) {
                 ForEach(ChecksumAlgorithm.allCases) { algorithm in
                     Text(algorithm.isLegacy ? "\(algorithm.rawValue) (\(String(localized: "legacy")))" : algorithm.rawValue)
@@ -240,11 +359,9 @@ private struct ChecksumSection: View {
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
             }
-        } header: {
-            Text("Checksum")
-        } footer: {
             if algorithm.isLegacy {
                 Text("SHA-1 and MD5 are not secure. Use them only to compare against a checksum published in that format.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .onChange(of: algorithm) { _, _ in cancel() }

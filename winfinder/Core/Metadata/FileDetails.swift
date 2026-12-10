@@ -193,27 +193,86 @@ nonisolated struct FolderStatistics: Sendable, Equatable {
     var hiddenCount = 0
     var totalSize: Int64 = 0
     var allocatedSize: Int64 = 0
+    /// The largest files, largest first.
+    var largestFiles: [SizedItem] = []
+    /// The most common file extensions (lowercased, "" for none), most common first.
+    var extensionCounts: [ExtensionCount] = []
+    /// Subfolders that contain nothing, ignoring `.DS_Store`.
+    var emptyFolderCount = 0
+    /// The most recently modified files and folders, newest first.
+    var recentItems: [DatedItem] = []
 
-    /// Walks the folder off the caller's actor. Returns nil if the task is cancelled.
+    static let largestFileLimit = 5
+    static let extensionLimit = 8
+    static let recentItemLimit = 5
+
+    struct SizedItem: Sendable, Equatable {
+        let url: URL
+        let size: Int64
+    }
+
+    struct DatedItem: Sendable, Equatable {
+        let url: URL
+        let modified: Date
+    }
+
+    struct ExtensionCount: Sendable, Equatable {
+        let pathExtension: String
+        let count: Int
+    }
+
+    /// Walks the folder once, off the caller's actor. Returns nil if the task is cancelled.
     @concurrent
     static func compute(for folder: URL) async -> FolderStatistics? {
-        let keys: [URLResourceKey] = [.isDirectoryKey, .isHiddenKey, .fileSizeKey, .totalFileAllocatedSizeKey]
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isHiddenKey, .fileSizeKey, .totalFileAllocatedSizeKey,
+                                      .contentModificationDateKey]
         guard let enumerator = FileManager.default.enumerator(
             at: folder, includingPropertiesForKeys: keys, options: [], errorHandler: { _, _ in true }
         ) else { return FolderStatistics() }
         var statistics = FolderStatistics()
+        var extensions: [String: Int] = [:]
+        var folders = Set<String>()
+        var nonEmptyFolders = Set<String>()
         while let url = enumerator.nextObject() as? URL {
             if Task.isCancelled { return nil }
             guard let values = try? url.resourceValues(forKeys: Set(keys)) else { continue }
+            if url.lastPathComponent != ".DS_Store" {
+                nonEmptyFolders.insert(url.deletingLastPathComponent().path)
+            }
             if values.isHidden == true { statistics.hiddenCount += 1 }
             if values.isDirectory == true {
                 statistics.folderCount += 1
+                folders.insert(url.path)
             } else {
+                let size = Int64(values.fileSize ?? 0)
                 statistics.fileCount += 1
-                statistics.totalSize += Int64(values.fileSize ?? 0)
+                statistics.totalSize += size
                 statistics.allocatedSize += Int64(values.totalFileAllocatedSize ?? 0)
+                extensions[url.pathExtension.lowercased(), default: 0] += 1
+                insert(SizedItem(url: url, size: size), into: &statistics.largestFiles, limit: largestFileLimit) {
+                    $0.size > $1.size
+                }
+            }
+            if let modified = values.contentModificationDate {
+                insert(DatedItem(url: url, modified: modified), into: &statistics.recentItems, limit: recentItemLimit) {
+                    $0.modified > $1.modified
+                }
             }
         }
+        statistics.emptyFolderCount = folders.subtracting(nonEmptyFolders).count
+        statistics.extensionCounts = extensions
+            .map { ExtensionCount(pathExtension: $0.key, count: $0.value) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.pathExtension < $1.pathExtension }
+            .prefix(extensionLimit)
+            .map { $0 }
         return statistics
+    }
+
+    /// Keeps `list` as the top `limit` elements in order, without sorting the whole folder.
+    private static func insert<T>(_ element: T, into list: inout [T], limit: Int, by isOrderedBefore: (T, T) -> Bool) {
+        if list.count == limit, let last = list.last, !isOrderedBefore(element, last) { return }
+        let index = list.firstIndex { isOrderedBefore(element, $0) } ?? list.endIndex
+        list.insert(element, at: index)
+        if list.count > limit { list.removeLast() }
     }
 }

@@ -27,6 +27,9 @@ nonisolated enum PreferenceKey {
     static let devicesExpanded = "winfinder.sidebar.devicesExpanded"
     static let recentsExpanded = "winfinder.sidebar.recentsExpanded"
     static let smartFoldersExpanded = "winfinder.sidebar.smartFoldersExpanded"
+    /// Inspection: followed by an `InspectorSection` raw value.
+    static let inspectionSectionExpandedPrefix = "winfinder.inspector.expanded."
+    static let inspectionShowsQuickLook = "winfinder.inspector.showsQuickLook"
 
     /// Per-window values restored by the system (`@SceneStorage`).
     enum Scene {
