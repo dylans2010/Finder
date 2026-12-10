@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 enum SettingsTab: String {
     case general, appearance, templates, intelligence, permissions, extensions
+    case tabs, search, developer, shortcuts, advanced
 
     /// Chooses the tab shown the next time the Settings window opens.
     static func select(_ tab: SettingsTab) {
@@ -18,6 +19,12 @@ struct SettingsView: View {
             GeneralSettingsView()
                 .tabItem { Label(String(localized: "General"), systemImage: "gearshape") }
                 .tag(SettingsTab.general)
+            TabsSettingsView()
+                .tabItem { Label(String(localized: "Tabs & Windows"), systemImage: "macwindow.on.rectangle") }
+                .tag(SettingsTab.tabs)
+            SearchSettingsView()
+                .tabItem { Label(String(localized: "Search"), systemImage: "magnifyingglass") }
+                .tag(SettingsTab.search)
             AppearanceSettingsView()
                 .tabItem { Label(String(localized: "Appearance"), systemImage: "paintbrush") }
                 .tag(SettingsTab.appearance)
@@ -33,35 +40,30 @@ struct SettingsView: View {
             ExtensionsSettingsView()
                 .tabItem { Label(String(localized: "Extensions"), systemImage: "puzzlepiece.extension") }
                 .tag(SettingsTab.extensions)
+            DeveloperSettingsView()
+                .tabItem { Label(String(localized: "Developer"), systemImage: "hammer") }
+                .tag(SettingsTab.developer)
+            ShortcutsSettingsView()
+                .tabItem { Label(String(localized: "Shortcuts"), systemImage: "keyboard") }
+                .tag(SettingsTab.shortcuts)
+            AdvancedSettingsView()
+                .tabItem { Label(String(localized: "Advanced"), systemImage: "gearshape.2") }
+                .tag(SettingsTab.advanced)
         }
-        .frame(width: 560)
+        .frame(width: 720)
     }
 }
 
 private struct GeneralSettingsView: View {
     @AppStorage(PreferenceKey.useAsDefaultFolderHandler) private var useAsDefaultHandler = false
     @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
-    @AppStorage(PreferenceKey.terminalApplication) private var terminalPath = ""
 
     var body: some View {
         Form {
             Section {
                 Toggle(String(localized: "Show Hidden Files"), isOn: $showHiddenFiles)
             }
-            Section {
-                LabeledContent(String(localized: "Terminal Application")) {
-                    HStack {
-                        Text(BrowserSession.terminalApplicationURL.map { FileManager.default.displayName(atPath: $0.path) } ?? "—")
-                            .foregroundStyle(.secondary)
-                        Button(String(localized: "Choose…"), action: chooseTerminal)
-                        if !terminalPath.isEmpty {
-                            Button(String(localized: "Reset")) { terminalPath = "" }
-                        }
-                    }
-                }
-            } footer: {
-                Text("Used by Open in Terminal.")
-            }
+            GeneralBrowsingSections()
             Section {
                 Toggle("Use Win Finder as default folder handler", isOn: $useAsDefaultHandler)
                     .onChange(of: useAsDefaultHandler) { _, enabled in
@@ -75,14 +77,6 @@ private struct GeneralSettingsView: View {
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func chooseTerminal() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.application]
-        panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url { terminalPath = url.path }
     }
 }
 

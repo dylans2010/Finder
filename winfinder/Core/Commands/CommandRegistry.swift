@@ -102,7 +102,7 @@ enum CommandRegistry {
                    shortcut: KeyboardShortcut("o"), isEnabled: hasSelection) { $0.open($0.selectedItems) },
         AppCommand(id: "file.openInNewTab", title: String(localized: "Open in New Tab"), symbol: "plus.rectangle.on.rectangle", category: .file,
                    isEnabled: { $0.selectedItems.contains(where: \.isDirectory) }) { session in
-                       session.selectedItems.filter(\.isDirectory).forEach { session.openNewTab(at: $0.url.path) }
+                       session.selectedItems.filter(\.isDirectory).forEach { session.openInPreferredTab(at: $0.url.path) }
                    },
         AppCommand(id: "file.openInBackgroundTab", title: String(localized: "Open in Background Tab"), symbol: "rectangle.stack.badge.plus", category: .file,
                    isEnabled: { $0.selectedItems.contains(where: \.isDirectory) }) { session in
@@ -136,7 +136,7 @@ enum CommandRegistry {
                        $0.model.extract($0.selectedItems[0])
                    },
         AppCommand(id: "file.trash", title: String(localized: "Move to Trash"), symbol: "trash", category: .file,
-                   shortcut: KeyboardShortcut(.delete), isEnabled: hasSelection) { $0.requestTrash($0.selectedItems, confirming: false) },
+                   shortcut: KeyboardShortcut(.delete), isEnabled: hasSelection) { $0.requestTrash($0.selectedItems, confirming: $0.confirmsTrash) },
     ]
 
     private static let edit: [AppCommand] = [
@@ -192,6 +192,8 @@ enum CommandRegistry {
         AppCommand(id: "tools.commandPalette", title: String(localized: "Command Palette…"), symbol: "command", category: .tools,
                    shortcut: KeyboardShortcut("p", modifiers: [.command, .shift])) { $0.isShowingCommandPalette = true },
         AppCommand(id: "tools.terminal", title: String(localized: "Open in Terminal"), symbol: "terminal", category: .tools) { $0.openInTerminal() },
+        AppCommand(id: "tools.openInEditor", title: String(localized: "Open in Editor"), symbol: "chevron.left.forwardslash.chevron.right", category: .tools,
+                   isEnabled: { !$0.model.selection.isEmpty && $0.preferredEditorURL != nil }) { $0.openInEditor() },
         AppCommand(id: "tools.cleanFolder", title: String(localized: "Clean Folder…"), symbol: "sparkles", category: .tools) {
             $0.isShowingCleanup = true
         },

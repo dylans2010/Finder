@@ -9,6 +9,7 @@ struct FileInfoSections: View {
     /// Get Info offers to copy the shown fields as text.
     var showsCopyInformation = false
     @Environment(BrowserSession.self) private var session: BrowserSession?
+    @AppStorage(PreferenceKey.settingsShowAdvancedMetadata) private var showsAdvancedMetadata = PreferenceDefaults.showAdvancedMetadata
 
     @State private var details: FileDetails?
     @State private var loadError: String?
@@ -150,7 +151,7 @@ struct FileInfoSections: View {
             row(String(localized: "Created"), details.created?.formatted(date: .abbreviated, time: .shortened))
             row(String(localized: "Modified"), details.modified?.formatted(date: .abbreviated, time: .shortened))
             row(String(localized: "Last Opened"), details.lastOpened?.formatted(date: .abbreviated, time: .shortened))
-            row(String(localized: "Type Identifier"), details.typeIdentifier)
+            if showsAdvancedMetadata { row(String(localized: "Type Identifier"), details.typeIdentifier) }
             TagEditorRow(url: url, tags: details.tags) { error in
                 if let error { report(error, path: url.path) }
                 Task { await refresh() }
@@ -288,13 +289,13 @@ struct FileInfoSections: View {
         CollapsibleSection(.permissions) {
             row(String(localized: "Owner"), details.owner)
             row(String(localized: "Group"), details.group)
-            row(String(localized: "Mode"), details.permissionsDescription)
+            if showsAdvancedMetadata { row(String(localized: "Mode"), details.permissionsDescription) }
             row(String(localized: "You Can"), [
                 details.isReadable ? String(localized: "Read") : nil,
                 details.isWritable ? String(localized: "Write") : nil,
                 details.isExecutable ? (details.isDirectory ? String(localized: "Open") : String(localized: "Execute")) : nil,
             ].compactMap { $0 }.joined(separator: ", "))
-            if let acl = details.accessControlList {
+            if showsAdvancedMetadata, let acl = details.accessControlList {
                 LabeledContent(String(localized: "Access Control")) {
                     Text(acl).font(.caption.monospaced()).textSelection(.enabled).multilineTextAlignment(.trailing)
                 }

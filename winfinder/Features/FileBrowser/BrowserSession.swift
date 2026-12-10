@@ -23,6 +23,7 @@ final class BrowserSession {
     let templates: FileTemplateStore
     let smartFolders: SmartFolderStore
     @ObservationIgnored let router: WindowRouter
+    @ObservationIgnored let defaults: UserDefaults
 
     var dialog: BrowserDialog? {
         didSet { if let dialog { lastDialog = dialog } }
@@ -60,13 +61,14 @@ final class BrowserSession {
     @ObservationIgnored weak var window: NSWindow?
 
     init(services: AppServices) {
-        model = FileExplorerModel(recents: services.recents, permissions: services.permissions)
+        model = FileExplorerModel(recents: services.recents, permissions: services.permissions, preferences: services.defaults)
         extensions = services.extensions
         folderAccess = services.folderAccess
         favorites = services.favorites
         templates = services.templates
         smartFolders = services.smartFolders
         router = services.router
+        defaults = services.defaults
     }
 
     var selectedItems: [FileItem] { model.selectedItems }
@@ -114,7 +116,7 @@ final class BrowserSession {
 
     func open(_ items: [FileItem]) {
         if items.count == 1 {
-            model.open(items[0])
+            openSingle(items[0])
         } else {
             // Several folders cannot be shown in one window; open the files.
             for item in items where !item.isDirectory { model.open(item) }

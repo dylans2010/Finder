@@ -44,7 +44,7 @@ extension BrowserSession {
     // MARK: Tabs and windows
 
     func openNewTab(at path: String? = nil) {
-        router.prepareNextWindow(showing: path ?? model.currentPath, asTabOf: window)
+        router.prepareNextWindow(showing: path ?? defaultNewTabPath, asTabOf: window)
         openBrowserWindow?()
     }
 
@@ -77,7 +77,8 @@ extension BrowserSession {
 
     func closeOtherTabs() {
         guard let window else { return }
-        for other in window.tabbedWindows ?? [] where other !== window { other.performClose(nil) }
+        let others = (window.tabbedWindows ?? []).filter { $0 !== window }
+        confirmClosingTabs(others) { others.forEach { $0.performClose(nil) } }
     }
 
     var hasTabsToTheRight: Bool {
@@ -87,7 +88,8 @@ extension BrowserSession {
 
     func closeTabsToTheRight() {
         guard let window, let tabs = window.tabbedWindows, let index = tabs.firstIndex(of: window) else { return }
-        tabs[(index + 1)...].forEach { $0.performClose(nil) }
+        let right = Array(tabs[(index + 1)...])
+        confirmClosingTabs(right) { right.forEach { $0.performClose(nil) } }
     }
 
     // MARK: Export

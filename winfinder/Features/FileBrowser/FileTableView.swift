@@ -290,7 +290,7 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
     func copySelection() { model.copy(selectedItems) }
     func cutSelection() { model.cut(selectedItems) }
     func paste() { model.paste() }
-    func trashSelection() { session.requestTrash(selectedItems, confirming: false) }
+    func trashSelection() { session.requestTrash(selectedItems, confirming: session.confirmsTrash) }
 
     /// Windows Explorer conventions: Delete trashes, Shift-Delete deletes
     /// permanently (after confirmation), F2 renames, Return opens.

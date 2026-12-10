@@ -11,9 +11,12 @@ final class AppServices {
     let favorites: FavoriteFolders
     let templates = FileTemplateStore()
     let smartFolders = SmartFolderStore()
+    /// Where windows read their preferences; tests substitute in-memory defaults.
+    let defaults: UserDefaults
 
     /// Tests pass their own defaults so they never touch the user's preferences.
     init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         recents = RecentLocations(defaults: defaults)
         extensions = ExtensionStore(defaults: defaults)
         permissions = PermissionsStore(defaults: defaults)
