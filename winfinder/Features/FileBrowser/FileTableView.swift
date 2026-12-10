@@ -79,6 +79,7 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
     private var isObserving = false
     private var editingURL: URL?
     private var kindDescriptions: [String: String] = [:]
+    private let folderSizes = FolderSizeLoader()
 
     init(session: BrowserSession) {
         self.session = session
@@ -133,6 +134,7 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
         scrollView.drawsBackground = false
         tableView = table
         session.fileListView = table
+        folderSizes.onSize = { [weak self] url in self?.reloadSizeCell(for: url) }
 
         isObserving = true
         applyModelState()
@@ -152,6 +154,7 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
 
     func stopObserving() {
         isObserving = false
+        folderSizes.cancel()
     }
 
     // MARK: - Model → table
@@ -163,6 +166,7 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
             _ = model.sort
             _ = model.revealRequest
             _ = session.renameRequest
+            _ = session.calculatesFolderSizes
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self, self.isObserving else { return }
@@ -183,6 +187,9 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
             rows = displayed
             rowIndex = Dictionary(rows.enumerated().map { ($1.url, $0) }, uniquingKeysWith: { first, _ in first })
             tableView.reloadData()
+        }
+        if folderSizes.update(rows: rows, enabled: session.calculatesFolderSizes) {
+            reloadSizeCells(IndexSet(integersIn: 0..<rows.count))
         }
 
         let selectedRows = IndexSet(model.selection.compactMap { rowIndex[$0] })
@@ -231,9 +238,20 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
             cell.textField?.alignment = .right
             cell.textField?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
             cell.textField?.stringValue = item.isDirectory
-                ? "" : ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file)
+                ? folderSizes.text(for: item) : ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file)
         }
         return cell
+    }
+
+    private func reloadSizeCell(for url: URL) {
+        if let row = rowIndex[url] { reloadSizeCells([row]) }
+    }
+
+    private func reloadSizeCells(_ rows: IndexSet) {
+        guard let tableView, !rows.isEmpty else { return }
+        let column = tableView.column(withIdentifier: .sizeColumn)
+        guard column >= 0 else { return }
+        tableView.reloadData(forRowIndexes: rows, columnIndexes: [column])
     }
 
     private func reusableCell<Cell: NSTableCellView>(_ identifier: NSUserInterfaceItemIdentifier, in tableView: NSTableView,

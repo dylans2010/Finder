@@ -91,6 +91,9 @@ enum FileContextMenu {
             })
             add("file.getInfo")
             if hasFolder { add("", "tools.terminal", "tools.favorite") }
+            if items.count == 1, first.isDirectory {
+                add("", "tools.customizeFolder", "tools.setFinderIcon", "tools.removeFinderIcon", "tools.findInFolder", "tools.copyFolderStructure")
+            }
         } else {
             add("file.newFolder", "file.newFile")
             menu.addItem(NSMenuItem.submenu(String(localized: "New File from Template"), symbol: "doc.badge.plus",
@@ -111,6 +114,7 @@ enum FileContextMenu {
             menu.addItem(.separator())
             menu.addItem(copyPath)
             add("file.getInfo", "tools.terminal", "tools.favorite", "", "tools.cleanFolder", "tools.organize", "tools.compare", "tools.exportListing")
+            add("", "tools.customizeFolder", "tools.findInFolder", "tools.copyFolderStructure", "tools.createFolderStructure")
         }
 
         let actions = session.extensionActions(for: items)

@@ -157,6 +157,10 @@ enum CommandRegistry {
                    shortcut: KeyboardShortcut("l")) { $0.isEditingPath = true },
         AppCommand(id: "view.refresh", title: String(localized: "Refresh"), symbol: "arrow.clockwise", category: .view,
                    shortcut: KeyboardShortcut("r")) { $0.model.reload() },
+        AppCommand(id: "view.calculateFolderSizes", title: String(localized: "Calculate Folder Sizes"), symbol: "scalemass", category: .view) { _ in
+            let defaults = UserDefaults.standard
+            defaults.set(!defaults.bool(forKey: PreferenceKey.folderToolsCalculateFolderSizes), forKey: PreferenceKey.folderToolsCalculateFolderSizes)
+        },
     ]
 
     private static let go: [AppCommand] = [
@@ -227,6 +231,18 @@ enum CommandRegistry {
                    category: .tools) { $0.intelligenceSheet = .describeFolder },
         AppCommand(id: "tools.intelligenceHistory", title: String(localized: "Intelligence History…"), symbol: "clock.arrow.circlepath",
                    category: .tools) { $0.intelligenceSheet = .history },
+        AppCommand(id: "tools.customizeFolder", title: String(localized: "Customize Folder…"), symbol: "paintbrush", category: .tools,
+                   isEnabled: { $0.folderToolsTarget != nil }) { $0.showFolderTool(FolderToolsSheet.customize) },
+        AppCommand(id: "tools.setFinderIcon", title: String(localized: "Set Finder Icon…"), symbol: "photo.badge.plus", category: .tools,
+                   isEnabled: { $0.folderToolsTarget != nil }) { $0.chooseFinderIcon() },
+        AppCommand(id: "tools.removeFinderIcon", title: String(localized: "Remove Finder Icon"), symbol: "photo.badge.minus", category: .tools,
+                   isEnabled: { $0.folderToolsTarget != nil }) { $0.removeFinderIcon() },
+        AppCommand(id: "tools.findInFolder", title: String(localized: "Find in Folder…"), symbol: "doc.text.magnifyingglass", category: .tools,
+                   isEnabled: { $0.folderToolsTarget != nil }) { $0.showFolderTool(FolderToolsSheet.find) },
+        AppCommand(id: "tools.copyFolderStructure", title: String(localized: "Copy Folder Structure…"), symbol: "square.on.square.dashed", category: .tools,
+                   isEnabled: { $0.folderToolsTarget != nil }) { $0.showFolderTool(FolderToolsSheet.copyStructure) },
+        AppCommand(id: "tools.createFolderStructure", title: String(localized: "Create Folder Structure…"), symbol: "list.bullet.indent", category: .tools,
+                   isEnabled: { $0.folderToolsTarget != nil }) { $0.showFolderTool(FolderToolsSheet.createStructure) },
     ]
 }
 

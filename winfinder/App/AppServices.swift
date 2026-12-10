@@ -13,10 +13,12 @@ final class AppServices {
     let smartFolders = SmartFolderStore()
     /// Where windows read their preferences; tests substitute in-memory defaults.
     let defaults: UserDefaults
+    let folderCustomizations: FolderCustomizationStore
 
     /// Tests pass their own defaults so they never touch the user's preferences.
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, folderCustomizationsFile: URL? = FolderCustomizationStore.defaultFileURL) {
         self.defaults = defaults
+        folderCustomizations = FolderCustomizationStore(fileURL: folderCustomizationsFile)
         recents = RecentLocations(defaults: defaults)
         extensions = ExtensionStore(defaults: defaults)
         permissions = PermissionsStore(defaults: defaults)
@@ -31,5 +33,6 @@ final class AppServices {
         templates.reload()
         volumes.start()
         extensions.start()
+        Task { [folderCustomizations] in await folderCustomizations.load() }
     }
 }

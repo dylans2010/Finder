@@ -128,6 +128,7 @@ applies only what changed.
 | Intelligence history | `~/Library/Application Support/Win Finder/IntelligenceHistory.json` |
 | Smart folders | `~/Library/Application Support/Win Finder/SmartFolders.json` |
 | User file templates | `~/Library/Application Support/Win Finder/Templates/` |
+| Folder customizations (display name, symbol, color, defaults; bookmark + last path) | `~/Library/Application Support/Win Finder/FolderCustomizations.json` |
 
 ## Permissions
 

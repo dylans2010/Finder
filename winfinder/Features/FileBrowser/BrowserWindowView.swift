@@ -10,6 +10,7 @@ struct BrowserWindowView: View {
     @SceneStorage(PreferenceKey.Scene.viewMode) private var storedViewMode: String?
     @Environment(\.openWindow) private var openWindow
     @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
+    @AppStorage(PreferenceKey.folderToolsCalculateFolderSizes) private var calculatesFolderSizes = false
     @AppStorage(PreferenceKey.didShowPermissionsOnboarding) private var didShowOnboarding = false
     @State private var isShowingOnboarding = false
 
@@ -34,7 +35,8 @@ struct BrowserWindowView: View {
                         .inspectorColumnWidth(min: 240, ideal: 280, max: 400)
                 }
         }
-        .navigationTitle(model.smartFolder?.name ?? FileManager.default.displayName(atPath: model.currentPath))
+        .navigationTitle(model.smartFolder?.name ?? session.folderToolsTitle ?? FileManager.default.displayName(atPath: model.currentPath))
+        .navigationSubtitle(session.folderToolsSubtitle)
         .toolbar { BrowserToolbar(session: session) }
         .searchable(text: $model.searchText, isPresented: $session.isSearchPresented, placement: .toolbar, prompt: Text("Search"))
         .frame(minWidth: 720, minHeight: 420)
@@ -60,6 +62,9 @@ struct BrowserWindowView: View {
         }
         .sheet(isPresented: $session.isShowingCompare) {
             CompareFoldersView(session: session)
+        }
+        .sheet(item: $session.folderToolsSheet) { sheet in
+            FolderToolsSheetView(session: session, sheet: sheet)
         }
         .sheet(item: $session.editingSmartFolder) { folder in
             SmartFolderEditor(session: session, folder: folder)
@@ -91,8 +96,10 @@ struct BrowserWindowView: View {
             session.isInspectorPresented = inspectorVisible
             if let mode = storedViewMode.flatMap(BrowserViewMode.init(rawValue:)) { session.viewMode = mode }
             session.model.showsHiddenFiles = showHiddenFiles
+            session.calculatesFolderSizes = calculatesFolderSizes
             // Restored windows keep their folder; new ones open at the startup location.
             session.model.start(restoring: restoredPath ?? StartupLocation.resolvedPath(defaults: services.defaults))
+            session.applyFolderCustomization(for: session.model.currentPath)
             services.router.register(session)
             // Once, in whichever window opens first.
             if !didShowOnboarding, !Self.isRunningTests {
@@ -103,6 +110,9 @@ struct BrowserWindowView: View {
         .onChange(of: session.viewMode) { _, mode in storedViewMode = mode.rawValue }
         .onChange(of: session.isInspectorPresented) { _, visible in inspectorVisible = visible }
         .onChange(of: showHiddenFiles) { _, show in session.model.showsHiddenFiles = show }
+        .onChange(of: calculatesFolderSizes) { _, calculate in session.calculatesFolderSizes = calculate }
+        .onChange(of: model.currentPath) { _, path in session.applyFolderCustomization(for: path) }
+        .onChange(of: services.folderCustomizations.isLoaded) { _, _ in session.applyFolderCustomization(for: model.currentPath) }
         // Returning from System Settings may have changed what is readable.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if session.model.loadFailure != nil { session.model.reload() }

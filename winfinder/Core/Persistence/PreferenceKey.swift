@@ -42,6 +42,7 @@ nonisolated enum PreferenceKey {
     static let settingsSearchPackageContents = "winfinder.settings.searchPackageContents"
     static let settingsPreferredEditor = "winfinder.settings.preferredEditor"
     static let settingsShowAdvancedMetadata = "winfinder.settings.showAdvancedMetadata"
+    static let folderToolsCalculateFolderSizes = "winfinder.folderTools.calculateFolderSizes"
 
     /// Per-window values restored by the system (`@SceneStorage`).
     enum Scene {
@@ -63,6 +64,6 @@ nonisolated enum PreferenceKey {
         settingsNewTabLocation, settingsNewTabsInBackground, settingsConfirmClosingTabs,
         settingsSearchIncludesHidden, settingsSearchResultLimit, settingsSearchPackageContents,
         settingsPreferredEditor, settingsShowAdvancedMetadata,
-        inspectionSectionExpandedPrefix, inspectionShowsQuickLook,
+        inspectionSectionExpandedPrefix, inspectionShowsQuickLook, folderToolsCalculateFolderSizes,
     ]
 }
