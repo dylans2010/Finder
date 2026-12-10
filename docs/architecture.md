@@ -13,7 +13,8 @@ winfinder/
 ├── App/            App entry point, app delegate, menu commands, window routing
 ├── Core/           No UI (Commands excepted). Usable and tested without a window.
 │   ├── Commands/        CommandRegistry: every menu/toolbar/palette command, defined once
-│   ├── Metadata/        File details, folder statistics, checksums
+│   ├── Metadata/        File details, folder statistics, checksums, tags
+│   ├── Intelligence/    On-device suggestions (Foundation Models), validated before use
 │   ├── FileSystem/      Directory listing, FSEvents watching, volumes, name collisions
 │   ├── FileOperations/  Copy/move worker, ZIP creation, cut/copy clipboard state, errors
 │   ├── Navigation/      Back/forward history
@@ -25,8 +26,8 @@ winfinder/
 ├── Features/       One folder per piece of UI, with the state it owns
 │   ├── FileBrowser/     Window root, per-window model and session, NSTableView list
 │   ├── Sidebar/  Toolbar/  PathBar/  Settings/  KeyboardShortcuts/
-│   ├── Inspector/  GoToFolder/  CommandPalette/
-│   ├── Inspector/  GoToFolder/  CommandPalette/
+│   ├── Inspector/  GoToFolder/  CommandPalette/  Tools/
+│   ├── Inspector/  GoToFolder/  CommandPalette/  Tools/
 │   ├── Permissions/     Onboarding sheet and Settings pane
 │   ├── Extensions/      Manifest format, store and trust, runner, settings UI
 │   └── Minesweeper/     Easter egg
@@ -134,6 +135,24 @@ the README for the format). Because a manifest is executable code:
   `{file}` placeholders are rewritten to `"$1"`. A filename is never parsed as
   shell syntax.
 - A command that cannot start or exits non-zero is reported with its error output.
+
+## On-device intelligence
+
+`FileIntelligence` (Foundation Models, macOS 26+, only when the system reports
+the model available) offers Suggest Name and Summarize for one file. Model
+inference is separated from filesystem execution:
+
+- The model gets a bounded excerpt (first 3,000 characters, first three PDF
+  pages, or Vision image labels) and no tools. It cannot run anything.
+- Excerpts are passed as delimited, untrusted data. If a document's text steers
+  the model anyway, the output is still only a string.
+- A suggested name is reduced to one valid path component with the original
+  extension (`sanitizedFileName`), shown beside the current name, and applied
+  through the normal rename path only when the user presses Rename.
+- Nothing is sent off the Mac, and nothing runs until the user asks.
+
+Clean Folder does not use the model: `FolderAnalysis` finds candidates with
+deterministic checks and never deletes.
 
 ## Logging
 

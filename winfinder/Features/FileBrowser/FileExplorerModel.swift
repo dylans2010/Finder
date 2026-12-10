@@ -442,6 +442,40 @@ final class FileExplorerModel {
         moveFiles(items.map(\.url), to: first.url.deletingLastPathComponent().path, copy: true)
     }
 
+    /// Creates a symbolic link to the item beside it.
+    func createSymbolicLink(to item: FileItem) {
+        let directory = item.url.deletingLastPathComponent()
+        let link = NameCollision.availableURL(forName: item.name + " link", in: directory)
+        do {
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: item.url)
+            pendingSelectURL = link
+        } catch {
+            reportError(error, path: item.url.path)
+        }
+        reload()
+    }
+
+    /// Creates a Finder alias to the item beside it.
+    func createAlias(to item: FileItem) {
+        let directory = item.url.deletingLastPathComponent()
+        let alias = NameCollision.availableURL(forName: item.name + " alias", in: directory)
+        do {
+            let bookmark = try item.url.bookmarkData(options: .suitableForBookmarkFile,
+                                                     includingResourceValuesForKeys: nil, relativeTo: nil)
+            try URL.writeBookmarkData(bookmark, to: alias)
+            pendingSelectURL = alias
+        } catch {
+            reportError(error, path: item.url.path)
+        }
+        reload()
+    }
+
+    func applyBatchRename(_ changes: [BatchRename.Change]) {
+        BatchRename.apply(changes).forEach { report($0) }
+        selection = []
+        reload()
+    }
+
     func extract(_ item: FileItem) {
         Task { [weak self] in
             do {

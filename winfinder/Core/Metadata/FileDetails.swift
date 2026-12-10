@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import ImageIO
 import PDFKit
@@ -32,6 +33,14 @@ nonisolated struct FileDetails: Sendable, Equatable {
     var imagePixelSize: CGSize?
     var imageMetadata: [String: String] = [:]
     var pdfPageCount: Int?
+    var tags: [String] = []
+    /// Audio and video facts, as label/value pairs in display order.
+    var mediaMetadata: [MediaFact] = []
+
+    struct MediaFact: Sendable, Equatable {
+        let label: String
+        let value: String
+    }
 
     /// e.g. "rwxr-xr-x (755)".
     var permissionsDescription: String? {
@@ -87,8 +96,51 @@ nonisolated struct FileDetails: Sendable, Equatable {
         if let type = values.contentType, !details.isDirectory {
             if type.conforms(to: .image) { details.readImageMetadata() }
             if type.conforms(to: .pdf) { details.pdfPageCount = PDFDocument(url: url)?.pageCount }
+            if type.conforms(to: .audiovisualContent) { details.mediaMetadata = await mediaFacts(for: url) }
         }
+        details.tags = FileTags.tags(of: url)
         return details
+    }
+
+    /// Duration, dimensions, frame rate, codecs and audio format, where the file has them.
+    private static func mediaFacts(for url: URL) async -> [MediaFact] {
+        let asset = AVURLAsset(url: url)
+        var facts: [MediaFact] = []
+        if let duration = try? await asset.load(.duration), duration.isNumeric, duration.seconds > 0 {
+            facts.append(MediaFact(label: String(localized: "Duration"),
+                                   value: Duration.seconds(duration.seconds).formatted(.time(pattern: .hourMinuteSecond))))
+        }
+        if let track = try? await asset.loadTracks(withMediaType: .video).first {
+            if let size = try? await track.load(.naturalSize) {
+                facts.append(MediaFact(label: String(localized: "Dimensions"), value: "\(Int(size.width)) × \(Int(size.height))"))
+            }
+            if let rate = try? await track.load(.nominalFrameRate), rate > 0 {
+                facts.append(MediaFact(label: String(localized: "Frame Rate"), value: String(format: "%.2f fps", rate)))
+            }
+            if let codec = try? await codecName(of: track) {
+                facts.append(MediaFact(label: String(localized: "Video Codec"), value: codec))
+            }
+        }
+        if let track = try? await asset.loadTracks(withMediaType: .audio).first {
+            if let codec = try? await codecName(of: track) {
+                facts.append(MediaFact(label: String(localized: "Audio Codec"), value: codec))
+            }
+            if let description = try? await track.load(.formatDescriptions).first,
+               let format = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee {
+                facts.append(MediaFact(label: String(localized: "Sample Rate"), value: String(format: "%.0f Hz", format.mSampleRate)))
+                facts.append(MediaFact(label: String(localized: "Channels"), value: String(format.mChannelsPerFrame)))
+            }
+        }
+        return facts
+    }
+
+    /// The four-character codec code, e.g. "avc1" or "mp4a".
+    private static func codecName(of track: AVAssetTrack) async throws -> String? {
+        guard let description = try await track.load(.formatDescriptions).first else { return nil }
+        let code = CMFormatDescriptionGetMediaSubType(description)
+        let bytes = [24, 16, 8, 0].map { UInt8((code >> $0) & 0xFF) }
+        let name = String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? nil : name
     }
 
     /// Reads header properties only; the image itself is not decoded.

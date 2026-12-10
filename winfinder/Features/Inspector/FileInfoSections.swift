@@ -19,11 +19,15 @@ struct FileInfoSections: View {
                 header(details)
                 general(details)
                 if details.isDirectory { folderSection }
-                if details.imagePixelSize != nil || details.pdfPageCount != nil || !details.imageMetadata.isEmpty {
+                if details.imagePixelSize != nil || details.pdfPageCount != nil || !details.imageMetadata.isEmpty
+                    || !details.mediaMetadata.isEmpty {
                     moreInfo(details)
                 }
                 permissions(details)
-                if !details.isDirectory { ChecksumSection(url: url) }
+                if !details.isDirectory {
+                    ChecksumSection(url: url)
+                    IntelligenceSection(url: url)
+                }
             } else if let loadError {
                 Section { Label(loadError, systemImage: "exclamationmark.triangle") }
             } else {
@@ -87,6 +91,7 @@ struct FileInfoSections: View {
             row(String(localized: "Modified"), details.modified?.formatted(date: .abbreviated, time: .shortened))
             row(String(localized: "Last Opened"), details.lastOpened?.formatted(date: .abbreviated, time: .shortened))
             row(String(localized: "Type Identifier"), details.typeIdentifier)
+            row(String(localized: "Tags"), details.tags.joined(separator: ", "))
             if details.isSymbolicLink { row(String(localized: "Link Target"), details.linkDestination) }
             if details.isAlias { row(String(localized: "Alias Target"), details.linkDestination) }
             if details.isPackage { row(String(localized: "Package"), String(localized: "Yes")) }
@@ -141,6 +146,9 @@ struct FileInfoSections: View {
             }
             ForEach(details.imageMetadata.sorted(by: { $0.key < $1.key }), id: \.key) { key, value in
                 row(key, value)
+            }
+            ForEach(details.mediaMetadata, id: \.label) { fact in
+                row(fact.label, fact.value)
             }
         }
     }

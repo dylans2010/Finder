@@ -1,0 +1,87 @@
+import SwiftUI
+
+/// On-device suggestions for one file. Nothing runs until the user asks, and a
+/// suggested name is only ever applied by the user pressing Rename.
+struct IntelligenceSection: View {
+    let url: URL
+    @Environment(BrowserSession.self) private var session: BrowserSession?
+
+    @State private var suggestedName: String?
+    @State private var summary: String?
+    @State private var errorMessage: String?
+    @State private var isWorking = false
+    @State private var task: Task<Void, Never>?
+
+    var body: some View {
+        Section {
+            switch FileIntelligence.availability {
+            case .unavailable(let reason):
+                Label(reason, systemImage: "info.circle").foregroundStyle(.secondary)
+            case .available:
+                if isWorking {
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Spacer()
+                        Button(String(localized: "Cancel")) { reset() }
+                    }
+                } else {
+                    HStack {
+                        Button(String(localized: "Suggest Name")) { run { suggestedName = try await FileIntelligence.suggestName(for: url) } }
+                        Button(String(localized: "Summarize")) { run { summary = try await FileIntelligence.summarize(url) } }
+                    }
+                }
+                if let suggestedName {
+                    LabeledContent(String(localized: "Current Name"), value: url.lastPathComponent)
+                    LabeledContent(String(localized: "Suggested Name")) {
+                        Text(suggestedName).textSelection(.enabled)
+                    }
+                    if let session, suggestedName != url.lastPathComponent {
+                        if FileManager.default.fileExists(atPath: url.deletingLastPathComponent().appendingPathComponent(suggestedName).path) {
+                            Label(String(localized: "An item with this name already exists"), systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.orange)
+                        } else {
+                            Button(String(localized: "Rename")) { apply(suggestedName, in: session) }
+                        }
+                    }
+                }
+                if let summary {
+                    Text(summary).textSelection(.enabled)
+                }
+                if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("Intelligence")
+        } footer: {
+            Text("Runs on this Mac using Apple Intelligence. File contents are not sent anywhere. Suggestions can be wrong; review them before applying.")
+        }
+        .onChange(of: url) { _, _ in reset() }
+        .onDisappear { task?.cancel() }
+    }
+
+    private func reset() {
+        task?.cancel()
+        isWorking = false
+        suggestedName = nil
+        summary = nil
+        errorMessage = nil
+    }
+
+    private func run(_ operation: @escaping () async throws -> Void) {
+        errorMessage = nil
+        isWorking = true
+        task = Task {
+            do { try await operation() }
+            catch is CancellationError { return }
+            catch { if !Task.isCancelled { errorMessage = error.localizedDescription } }
+            if !Task.isCancelled { isWorking = false }
+        }
+    }
+
+    private func apply(_ name: String, in session: BrowserSession) {
+        guard let item = session.model.displayed.first(where: { $0.url == url }) else { return }
+        session.model.rename(item, to: name)
+        suggestedName = nil
+    }
+}

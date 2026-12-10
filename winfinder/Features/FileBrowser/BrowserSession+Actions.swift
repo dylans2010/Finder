@@ -1,5 +1,6 @@
 import AppKit
 import Quartz
+import UniformTypeIdentifiers
 
 /// How "Copy as Path" renders the selected items.
 enum PathFormat: CaseIterable {
@@ -64,6 +65,37 @@ extension BrowserSession {
     func closeOtherTabs() {
         guard let window else { return }
         for other in window.tabbedWindows ?? [] where other !== window { other.performClose(nil) }
+    }
+
+    var hasTabsToTheRight: Bool {
+        guard let window, let tabs = window.tabbedWindows, let index = tabs.firstIndex(of: window) else { return false }
+        return index < tabs.count - 1
+    }
+
+    func closeTabsToTheRight() {
+        guard let window, let tabs = window.tabbedWindows, let index = tabs.firstIndex(of: window) else { return }
+        tabs[(index + 1)...].forEach { $0.performClose(nil) }
+    }
+
+    // MARK: Export
+
+    /// Saves the names in the current list, one per line, to a file the user chooses.
+    func exportListing() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = FileManager.default.displayName(atPath: model.currentPath) + ".txt"
+        panel.allowedContentTypes = [.plainText]
+        let lines = model.displayed.map { ($0.relativePath ?? "") + $0.name + ($0.isDirectory ? "/" : "") }
+        let write: (URL) -> Void = { [model] url in
+            do { try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: url, options: .atomic) }
+            catch { model.reportError(error, path: url.path) }
+        }
+        if let window {
+            panel.beginSheetModal(for: window) { response in
+                if response == .OK, let url = panel.url { write(url) }
+            }
+        } else if panel.runModal() == .OK, let url = panel.url {
+            write(url)
+        }
     }
 
     // MARK: Paths

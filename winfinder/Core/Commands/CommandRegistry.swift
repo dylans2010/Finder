@@ -87,6 +87,8 @@ enum CommandRegistry {
                    isEnabled: { $0.canReopenClosedTab }) { $0.reopenClosedTab() },
         AppCommand(id: "file.closeOtherTabs", title: String(localized: "Close Other Tabs"), symbol: "xmark.rectangle", category: .file,
                    isEnabled: { $0.hasOtherTabs }) { $0.closeOtherTabs() },
+        AppCommand(id: "file.closeTabsToRight", title: String(localized: "Close Tabs to the Right"), symbol: "xmark.rectangle", category: .file,
+                   isEnabled: { $0.hasTabsToTheRight }) { $0.closeTabsToTheRight() },
         AppCommand(id: "file.newFolder", title: String(localized: "New Folder"), symbol: "folder.badge.plus", category: .file,
                    shortcut: KeyboardShortcut("n", modifiers: [.command, .shift])) { $0.requestNewItem(folder: true) },
         AppCommand(id: "file.newFile", title: String(localized: "New File"), symbol: "doc.badge.plus", category: .file,
@@ -106,6 +108,14 @@ enum CommandRegistry {
                    isEnabled: { !$0.model.selection.isEmpty && !$0.model.isTransferring }) { $0.model.duplicate($0.selectedItems) },
         AppCommand(id: "file.rename", title: String(localized: "Rename"), symbol: "pencil", category: .file,
                    shortcut: KeyboardShortcut(f2Key, modifiers: []), isEnabled: hasSingleSelection) { $0.requestRename() },
+        AppCommand(id: "file.batchRename", title: String(localized: "Rename Items…"), symbol: "pencil.line", category: .file,
+                   isEnabled: { $0.model.selection.count > 1 }) { $0.isShowingBatchRename = true },
+        AppCommand(id: "file.tags", title: String(localized: "Tags…"), symbol: "tag", category: .file,
+                   isEnabled: hasSelection) { $0.isShowingTags = true },
+        AppCommand(id: "file.makeAlias", title: String(localized: "Make Alias"), symbol: "arrowshape.turn.up.right", category: .file,
+                   isEnabled: hasSingleSelection) { $0.model.createAlias(to: $0.selectedItems[0]) },
+        AppCommand(id: "file.makeSymlink", title: String(localized: "Make Symbolic Link"), symbol: "link", category: .file,
+                   isEnabled: hasSingleSelection) { $0.model.createSymbolicLink(to: $0.selectedItems[0]) },
         AppCommand(id: "file.getInfo", title: String(localized: "Get Info"), symbol: "info.circle", category: .file,
                    shortcut: KeyboardShortcut("i")) { $0.showInfo() },
         AppCommand(id: "file.quickLook", title: String(localized: "Quick Look"), symbol: "eye", category: .file,
@@ -169,6 +179,11 @@ enum CommandRegistry {
         AppCommand(id: "tools.commandPalette", title: String(localized: "Command Palette…"), symbol: "command", category: .tools,
                    shortcut: KeyboardShortcut("p", modifiers: [.command, .shift])) { $0.isShowingCommandPalette = true },
         AppCommand(id: "tools.terminal", title: String(localized: "Open in Terminal"), symbol: "terminal", category: .tools) { $0.openInTerminal() },
+        AppCommand(id: "tools.cleanFolder", title: String(localized: "Clean Folder…"), symbol: "sparkles", category: .tools) {
+            $0.isShowingCleanup = true
+        },
+        AppCommand(id: "tools.exportListing", title: String(localized: "Export Directory Listing…"), symbol: "list.bullet.rectangle", category: .tools,
+                   isEnabled: { !$0.model.displayed.isEmpty }) { $0.exportListing() },
         AppCommand(id: "tools.favorite", title: String(localized: "Add or Remove Favorite"), symbol: "star", category: .tools,
                    isEnabled: { $0.selectedItems.isEmpty || $0.selectedItems.contains(where: \.isDirectory) }) { session in
                        let folders = session.selectedItems.filter(\.isDirectory).map(\.url.path)

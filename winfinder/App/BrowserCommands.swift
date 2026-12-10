@@ -11,13 +11,14 @@ struct BrowserCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .newItem) {
             CommandMenuItems(ids: [
-                "file.newTab", "file.reopenClosedTab", "file.closeOtherTabs", "",
+                "file.newTab", "file.reopenClosedTab", "file.closeOtherTabs", "file.closeTabsToRight", "",
                 "file.newFolder", "file.newFile",
             ], session: session)
             templatesMenu
             CommandMenuItems(ids: [
                 "", "file.open", "file.openInNewTab", "file.openInNewWindow", "",
-                "file.getInfo", "file.quickLook", "file.rename", "file.duplicate", "",
+                "file.getInfo", "file.quickLook", "file.rename", "file.batchRename", "file.tags", "file.duplicate",
+                "file.makeAlias", "file.makeSymlink", "",
                 "file.compress", "file.extract", "file.trash",
             ], session: session)
         }
@@ -45,7 +46,7 @@ struct BrowserCommands: Commands {
         }
 
         CommandMenu(String(localized: "Tools")) {
-            CommandMenuItems(ids: ["tools.commandPalette", "", "tools.terminal", "tools.favorite", "tools.templates"], session: session)
+            CommandMenuItems(ids: ["tools.commandPalette", "", "tools.cleanFolder", "tools.exportListing", "", "tools.terminal", "tools.favorite", "tools.templates"], session: session)
         }
     }
 

@@ -77,7 +77,8 @@ enum FileContextMenu {
             menu.addItem(paste)
             add("file.duplicate")
             menu.addItem(copyPath)
-            add("", "file.rename", "file.compress")
+            add("", items.count > 1 ? "file.batchRename" : "file.rename", "file.tags", "file.compress")
+            if items.count == 1 { add("file.makeAlias", "file.makeSymlink") }
             if CommandRegistry.command("file.extract")?.isEnabled(session) == true { add("file.extract") }
             menu.addItem(.separator())
             let share = NSSharingServicePicker(items: items.map(\.url)).standardShareMenuItem
@@ -107,7 +108,7 @@ enum FileContextMenu {
             menu.addItem(hidden)
             menu.addItem(.separator())
             menu.addItem(copyPath)
-            add("file.getInfo", "tools.terminal", "tools.favorite")
+            add("file.getInfo", "tools.terminal", "tools.favorite", "", "tools.cleanFolder", "tools.exportListing")
         }
 
         let actions = session.extensionActions(for: items)

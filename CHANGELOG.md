@@ -38,6 +38,19 @@
   `~/Library/Application Support/Win Finder/Templates`.
 - Favorite folders in the sidebar; customizable toolbar (View ▸ Customize Toolbar…).
 
+### Tools and on-device intelligence
+- Rename Items…: replace text, name-and-number, or change case, with a preview
+  that flags conflicts; batches that shift or swap names cannot overwrite.
+- Clean Folder…: lists duplicates (by SHA-256), empty folders, large files, old
+  installers and temporary files for review. Nothing is preselected and items
+  go to the Trash only when you choose.
+- Finder-compatible Tags…, Make Alias, Make Symbolic Link, Export Directory
+  Listing…, Close Tabs to the Right.
+- Inspector: tags, audio/video duration, dimensions, frame rate, codecs.
+- Inspector ▸ Intelligence (macOS 26+ with Apple Intelligence): Suggest Name and
+  Summarize, on device through Foundation Models. A suggestion is validated,
+  shown beside the current name, and applied only when you press Rename.
+
 ### Permissions
 - First-launch guide and a Settings ▸ Permissions pane showing Full Disk Access
   and per-folder status as actually observed, with buttons for System Settings,
@@ -92,7 +105,7 @@
 - Split the 900-line model and 950-line view into feature folders
   (see `docs/architecture.md`); adopt the Swift 6 language mode.
 - Replace `print` debugging and `NSError` literals with unified logging and typed errors.
-- 53 regression tests (was 17). Remove the unused custom drag type, stray icon
+- 62 regression tests (was 17). Remove the unused custom drag type, stray icon
   sources, Xcode user data and template UI tests.
 - The window subtitle no longer shows the app version (see About Win Finder).
 

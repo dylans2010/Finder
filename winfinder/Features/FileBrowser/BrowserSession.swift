@@ -37,6 +37,9 @@ final class BrowserSession {
     var isInspectorPresented = false
     var isShowingGoToFolder = false
     var isShowingCommandPalette = false
+    var isShowingBatchRename = false
+    var isShowingCleanup = false
+    var isShowingTags = false
     /// Set by the window's view: SwiftUI's window-opening actions exist only there.
     @ObservationIgnored var openBrowserWindow: (() -> Void)?
     @ObservationIgnored var openInfoWindow: ((URL) -> Void)?

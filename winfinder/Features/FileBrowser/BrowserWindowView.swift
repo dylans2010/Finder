@@ -29,6 +29,7 @@ struct BrowserWindowView: View {
             FileBrowserView(session: session)
                 .inspector(isPresented: $session.isInspectorPresented) {
                     FileInspectorView(session: session)
+                        .environment(session)
                         .inspectorColumnWidth(min: 240, ideal: 280, max: 400)
                 }
         }
@@ -46,6 +47,15 @@ struct BrowserWindowView: View {
         }
         .sheet(isPresented: $session.isShowingCommandPalette) {
             CommandPaletteView(session: session)
+        }
+        .sheet(isPresented: $session.isShowingBatchRename) {
+            BatchRenameView(session: session)
+        }
+        .sheet(isPresented: $session.isShowingCleanup) {
+            FolderCleanupView(session: session)
+        }
+        .sheet(isPresented: $session.isShowingTags) {
+            TagsEditorView(session: session)
         }
         .sheet(isPresented: $isShowingOnboarding) {
             PermissionsOnboardingView()
