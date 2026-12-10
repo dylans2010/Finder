@@ -76,6 +76,7 @@ enum FileContextMenu {
             menu.addItem(NSMenuItem.action(String(localized: "Cut"), symbol: "scissors") { model.cut(items) })
             menu.addItem(paste)
             add("file.duplicate")
+            if session.splitView.isShown { add("view.copyToOtherPane", "view.moveToOtherPane") }
             menu.addItem(copyPath)
             add("", items.count > 1 ? "file.batchRename" : "file.rename", "file.tags", "file.compress")
             if items.count == 1 { add("file.makeAlias", "file.makeSymlink") }

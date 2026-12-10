@@ -3,13 +3,15 @@ import SwiftUI
 /// The detail column: path bar, file list and status bar, plus the window's dialogs.
 struct FileBrowserView: View {
     @Bindable var session: BrowserSession
+    /// False in the split view's second pane, which shows its path in its own header.
+    var allowsPathBar = true
     @AppStorage(PreferenceKey.showPathBar) private var showPathBar = true
     @AppStorage(PreferenceKey.showStatusBar) private var showStatusBar = true
     private var model: FileExplorerModel { session.model }
 
     var body: some View {
         VStack(spacing: 0) {
-            if showPathBar {
+            if showPathBar && allowsPathBar {
                 PathBar(session: session)
                 Divider()
             }
@@ -21,9 +23,18 @@ struct FileBrowserView: View {
                     switch session.viewMode {
                     case .list: FileTableView(session: session)
                     case .icons: FileIconGridView(session: session)
+                    case .columns:
+                        // Search results and smart folders are flat lists, not a hierarchy.
+                        if model.isShowingSearchResults || model.smartFolder != nil {
+                            FileTableView(session: session)
+                        } else {
+                            ColumnBrowserView(session: session)
+                        }
+                    case .gallery: FileGalleryView(session: session)
                     }
                 }
-                .overlay { emptyState }
+                // Columns show each folder's own state; the focused one may legitimately be empty.
+                .overlay { if session.viewMode != .columns || model.isShowingSearchResults || model.smartFolder != nil { emptyState } }
             }
             if showStatusBar {
                 Divider()
