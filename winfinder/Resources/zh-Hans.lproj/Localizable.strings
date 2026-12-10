@@ -1,0 +1,157 @@
+/* App menu */
+"Check for Updates…" = "检查更新…";
+
+/* General */
+"Cancel" = "取消";
+"Create" = "创建";
+"Save" = "存储";
+"Remove" = "移除";
+"Edit" = "编辑";
+"Delete" = "删除";
+"Rename" = "重命名";
+"Path" = "路径";
+"Search" = "搜索";
+"Choose…" = "选择…";
+"Choose Icon" = "选择图标";
+
+/* File list columns */
+"Name" = "名称";
+"Date Modified" = "修改日期";
+"Size" = "大小";
+
+/* Status bar */
+"%lld items" = "%lld 个项目";
+"%lld selected" = "已选择 %lld 个";
+
+/* Context menu */
+"Open" = "打开";
+"Open With…" = "打开方式…";
+"AirDrop" = "隔空投送";
+"Copy" = "拷贝";
+"Cut" = "剪切";
+"Paste" = "粘贴";
+"Compress to ZIP" = "压缩为 ZIP";
+"New Folder" = "新建文件夹";
+"New File" = "新建文件";
+
+/* Alerts and prompts */
+"Move %@ to Trash?" = "将 %@ 移到废纸篓？";
+"Move to Trash" = "移到废纸篓";
+"Folder name:" = "文件夹名称：";
+"Untitled.txt" = "未命名.txt";
+"File name:" = "文件名称：";
+
+/* Extensions manager */
+"Extensions" = "扩展";
+"No extensions" = "无扩展";
+"Add JSON files to\n~/.config/winfinder/actions/" = "在以下路径添加 JSON 文件：\n~/.config/winfinder/actions/";
+"Folder" = "文件夹";
+"JSON File" = "JSON 文件";
+"New Extension" = "新建扩展";
+"Edit Extension" = "编辑扩展";
+"Open Folder" = "打开文件夹";
+"Delete \"%@\"?" = "删除「%@」？";
+"Manage Extensions…" = "管理扩展…";
+
+/* Extension form */
+"Action type" = "操作类型";
+"Icon" = "图标";
+"Select at least one context." = "请至少选择一个上下文。";
+"Menu items" = "菜单项目";
+"Add item" = "添加项目";
+"Item name" = "项目名称";
+"Command {file}" = "命令 {file}";
+"Submenu name" = "子菜单名称";
+"Add child item" = "添加子项目";
+"Change icon" = "更改图标";
+"Remove icon" = "移除图标";
+"Choose icon" = "选择图标";
+"E.g. Open with TextEdit" = "例如：使用文本编辑打开";
+"pdf, txt, * (all)" = "pdf、txt、*（全部）";
+"Context" = "上下文";
+"File" = "文件";
+"Background" = "后台";
+
+/* Menu node types */
+"Command" = "命令";
+"Separator" = "分隔符";
+"Submenu" = "子菜单";
+
+/* Model errors */
+"Enter a command or at least one submenu item." = "请输入命令或至少一个子菜单项目。";
+
+/* Keyboard shortcuts panel */
+"Keyboard Shortcuts" = "键盘快捷键";
+"Navigation" = "导航";
+"Files and Folders" = "文件与文件夹";
+"Back" = "后退";
+"Forward" = "前进";
+"New Window" = "新建窗口";
+"General" = "通用";
+"Delete Permanently" = "永久删除";
+"Settings" = "设置";
+
+/* File operation errors */
+"Operation failed" = "操作失败";
+
+/* Compression */
+"Archive" = "归档";
+"Creating archive…" = "正在创建归档…";
+"Archive creation failed." = "归档创建失败。";
+"Cannot archive files outside the current folder." = "无法归档当前文件夹之外的文件。";
+
+/* Transfers and search */
+"Transferring %lld of %lld" = "正在传输 %lld / %lld";
+"First 500 results — refine your search" = "前 500 条结果 — 请缩小搜索范围";
+"Cannot transfer a folder into itself." = "无法将文件夹传输到其自身内部。";
+"These files are already being moved." = "这些文件已在移动中。";
+
+/* Native interface (toolbar, sidebar, path bar, dialogs, extension trust) */
+"Actions" = "操作";
+"Actions for the selected items" = "所选项目的操作";
+"AirDrop is not available." = "AirDrop 不可用。";
+"Ascending" = "升序";
+"Change the sort order" = "更改排序方式";
+"Clear Recents" = "清除最近使用";
+"Copy Path" = "拷贝路径";
+"Create a new file" = "新建文件";
+"Create a new folder" = "新建文件夹";
+"Delete Permanently…" = "永久删除…";
+"Descending" = "降序";
+"Devices" = "设备";
+"Edit Path" = "编辑路径";
+"Eject" = "推出";
+"Empty Folder" = "空文件夹";
+"Enabled" = "已启用";
+"Enclosing Folder" = "上层文件夹";
+"Favorites" = "个人收藏";
+"Files" = "文件";
+"Find" = "查找";
+"Folder Unavailable" = "文件夹不可用";
+"Folders in %@" = "%@ 中的文件夹";
+"Go back" = "后退";
+"Go forward" = "前进";
+"Go to the enclosing folder" = "前往上层文件夹";
+"Locations" = "位置";
+"More" = "更多";
+"Needs approval before it can run" = "运行前需要批准";
+"No Folders" = "没有文件夹";
+"Order" = "顺序";
+"Permanently delete %@?" = "要永久删除%@吗？";
+"Recents" = "最近使用";
+"Refresh" = "刷新";
+"Reload this folder" = "重新载入此文件夹";
+"Remove from Recents" = "从最近使用中移除";
+"Review…" = "审核…";
+"Revoke Trust" = "撤销信任";
+"Searching" = "正在搜索";
+"Show in Finder" = "在访达中显示";
+"Sidebar" = "边栏";
+"Sort" = "排序";
+"Sort By" = "排序方式";
+"The command exited with status %d." = "命令以状态 %d 退出。";
+"The name “%@” can’t be used." = "不能使用名称“%@”。";
+"This extension runs the shell commands below with your user permissions. Trust it only if you know where it came from and what the commands do. If the file changes later, Win Finder will ask again." = "此扩展会以你的用户权限运行下列 shell 命令。仅当你了解其来源以及这些命令的作用时才信任它。如果文件之后发生更改，Win Finder 会再次询问。";
+"This operation cannot be undone." = "此操作无法撤销。";
+"Trust" = "信任";
+"Trust “%@”?" = "要信任“%@”吗？";

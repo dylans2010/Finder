@@ -1,5 +1,36 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcresult
+*.xcarchive
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
 # Local signed release packages and notarization receipts
 release-artifacts/
+*.dmg
+*.ipa
+*.zip
+
+# Local configuration and secrets
+.env
+.env.*
+*.p12
+*.mobileprovision
 
 # Private release guide contains credentials
 docs/WinFinder_Release_Guide_v2.pages
+
+# Editors
+*.swp
+*~
+.idea/
+.vscode/

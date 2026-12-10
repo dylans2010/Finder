@@ -1,0 +1,154 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Identifies a sidebar row. Recents are distinct from places so a folder listed
+/// in both sections is highlighted only once.
+private enum SidebarItem: Hashable {
+    case place(String)
+    case recent(String)
+}
+
+struct SidebarView: View {
+    let session: BrowserSession
+    @Environment(RecentLocations.self) private var recents
+    @Environment(VolumeMonitor.self) private var volumes
+
+    @AppStorage(PreferenceKey.favoritesExpanded) private var favoritesExpanded = true
+    @AppStorage(PreferenceKey.locationsExpanded) private var locationsExpanded = true
+    @AppStorage(PreferenceKey.devicesExpanded) private var devicesExpanded = true
+    @AppStorage(PreferenceKey.recentsExpanded) private var recentsExpanded = true
+
+    private var model: FileExplorerModel { session.model }
+
+    private struct Place: Identifiable {
+        let path: String
+        let symbol: String
+        var id: String { path }
+        var name: String { FileManager.default.displayName(atPath: path) }
+    }
+
+    private static let favorites: [Place] = {
+        let folders: [(FileManager.SearchPathDirectory, String)] = [
+            (.desktopDirectory, "menubar.dock.rectangle"),
+            (.documentDirectory, "doc"),
+            (.downloadsDirectory, "arrow.down.circle"),
+            (.picturesDirectory, "photo"),
+        ]
+        return folders.compactMap { directory, symbol in
+            FileManager.default.urls(for: directory, in: .userDomainMask).first.map { Place(path: $0.path, symbol: symbol) }
+        }
+    }()
+
+    private static let locations = [
+        Place(path: FileManager.default.homeDirectoryForCurrentUser.path, symbol: "house"),
+        Place(path: "/", symbol: "internaldrive"),
+    ]
+
+    /// Mounted volumes other than the startup disk, which is listed under Locations.
+    private var devices: [Volume] { volumes.volumes.filter { $0.url.path != "/" } }
+
+    var body: some View {
+        let recentPaths = recents.existingPaths
+        let devices = devices
+        List(selection: selection(recentPaths: recentPaths, devices: devices)) {
+            Section(String(localized: "Favorites"), isExpanded: $favoritesExpanded) {
+                ForEach(Self.favorites) { place in
+                    row(place.name, symbol: place.symbol, path: place.path).tag(SidebarItem.place(place.path))
+                }
+            }
+            Section(String(localized: "Locations"), isExpanded: $locationsExpanded) {
+                ForEach(Self.locations) { place in
+                    row(place.name, symbol: place.symbol, path: place.path).tag(SidebarItem.place(place.path))
+                }
+            }
+            if !devices.isEmpty {
+                Section(String(localized: "Devices"), isExpanded: $devicesExpanded) {
+                    ForEach(devices) { volume in
+                        row(volume.name, symbol: volume.isRemovable ? "externaldrive" : "internaldrive", path: volume.url.path) {
+                            if volume.isRemovable {
+                                Button(String(localized: "Eject"), systemImage: "eject") { eject(volume) }
+                            }
+                        }
+                        .tag(SidebarItem.place(volume.url.path))
+                    }
+                }
+            }
+            if !recentPaths.isEmpty {
+                Section(String(localized: "Recents"), isExpanded: $recentsExpanded) {
+                    ForEach(recentPaths, id: \.self) { path in
+                        row(FileManager.default.displayName(atPath: path), symbol: "clock", path: path) {
+                            Button(String(localized: "Remove from Recents"), systemImage: "minus.circle") { recents.remove(path) }
+                            Button(String(localized: "Clear Recents"), systemImage: "xmark.circle") { recents.removeAll() }
+                        }
+                        .tag(SidebarItem.recent(path))
+                    }
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .accessibilityLabel(String(localized: "Sidebar"))
+    }
+
+    /// The highlighted row follows the current folder; choosing a row navigates.
+    private func selection(recentPaths: [String], devices: [Volume]) -> Binding<SidebarItem?> {
+        Binding(
+            get: {
+                let path = model.currentPath
+                let places = Self.favorites.map(\.path) + Self.locations.map(\.path) + devices.map(\.url.path)
+                if places.contains(path) { return .place(path) }
+                return recentPaths.contains(path) ? .recent(path) : nil
+            },
+            set: { item in
+                switch item {
+                case .place(let path), .recent(let path): model.navigate(to: path)
+                case nil: break
+                }
+            }
+        )
+    }
+
+    private func row(_ name: String, symbol: String, path: String,
+                     @ViewBuilder extraMenu: @escaping () -> some View = { EmptyView() }) -> some View {
+        SidebarRow(name: name, symbol: symbol, path: path, model: model, extraMenu: extraMenu)
+    }
+
+    private func eject(_ volume: Volume) {
+        do { try volumes.eject(volume) }
+        catch { model.reportError(error, path: volume.url.path) }
+    }
+}
+
+/// A sidebar destination that also accepts dropped files.
+private struct SidebarRow<ExtraMenu: View>: View {
+    let name: String
+    let symbol: String
+    let path: String
+    let model: FileExplorerModel
+    @ViewBuilder let extraMenu: () -> ExtraMenu
+    @State private var isDropTarget = false
+
+    var body: some View {
+        Label(name, systemImage: symbol)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isDropTarget ? AnyShapeStyle(.selection) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 5))
+            .help(path)
+            .onDrop(of: [.fileURL], isTargeted: $isDropTarget) { providers in
+                let copy = FileDrop.copyModifierIsDown   // read now: the load below is asynchronous
+                Task {
+                    let urls = await FileDrop.loadURLs(from: providers)
+                    model.moveFiles(urls, to: path, copy: copy)
+                }
+                return true
+            }
+            .contextMenu {
+                Button(String(localized: "Show in Finder"), systemImage: "finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+                }
+                Button(String(localized: "Copy Path"), systemImage: "doc.on.doc") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(path, forType: .string)
+                }
+                extraMenu()
+            }
+    }
+}

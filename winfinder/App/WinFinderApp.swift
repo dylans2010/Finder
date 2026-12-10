@@ -1,0 +1,68 @@
+import Sparkle
+import SwiftUI
+
+enum WindowID {
+    static let keyboardShortcuts = "keyboard-shortcuts"
+    static let minesweeper = "minesweeper"
+}
+
+@main
+struct WinFinderApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    var body: some Scene {
+        WindowGroup {
+            BrowserWindowView(services: appDelegate.services)
+        }
+        .defaultSize(width: 960, height: 620)
+        .windowResizability(.contentMinSize)
+        .commands {
+            SidebarCommands()
+            BrowserCommands()
+            ApplicationCommands(updater: appDelegate.updaterController.updater)
+        }
+
+        Window(String(localized: "Keyboard Shortcuts"), id: WindowID.keyboardShortcuts) {
+            KeyboardShortcutsView()
+        }
+        .windowResizability(.contentSize)
+        .commandsRemoved()
+
+        Window("Minesweeper", id: WindowID.minesweeper) {
+            MinesweeperWindowView()
+        }
+        .windowResizability(.contentSize)
+        .commandsRemoved()
+
+        Settings {
+            SettingsView()
+                .environment(appDelegate.services.extensions)
+        }
+    }
+}
+
+/// App-menu and Help-menu commands that do not depend on a browser window.
+private struct ApplicationCommands: Commands {
+    let updater: SPUUpdater
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button(String(localized: "Check for Updates…")) { updater.checkForUpdates() }
+        }
+        CommandGroup(after: .appSettings) {
+            Button(String(localized: "Manage Extensions…")) {
+                SettingsTab.select(.extensions)
+                openSettings()
+            }
+            .keyboardShortcut("e", modifiers: [.command, .shift])
+        }
+        CommandGroup(after: .help) {
+            Button(String(localized: "Keyboard Shortcuts")) { openWindow(id: WindowID.keyboardShortcuts) }
+                .keyboardShortcut("/", modifiers: .command)
+            Divider()
+            Button("things were better when times were harder") { openWindow(id: WindowID.minesweeper) }
+        }
+    }
+}

@@ -1,0 +1,21 @@
+import Foundation
+
+/// Every `UserDefaults` key the app reads or writes. Raw values are part of the
+/// on-disk format: changing one orphans existing user settings.
+nonisolated enum PreferenceKey {
+    static let recentPaths = "winfinder.recentPaths"
+    static let useAsDefaultFolderHandler = "winfinder.useAsDefaultFolderHandler"
+    static let trustedExtensions = "winfinder.trustedExtensions"
+    static let settingsTab = "winfinder.settingsTab"
+    static let fileTableAutosave = "winfinder.fileTable"
+    static let favoritesExpanded = "winfinder.sidebar.favoritesExpanded"
+    static let locationsExpanded = "winfinder.sidebar.locationsExpanded"
+    static let devicesExpanded = "winfinder.sidebar.devicesExpanded"
+    static let recentsExpanded = "winfinder.sidebar.recentsExpanded"
+
+    /// Per-window values restored by the system (`@SceneStorage`).
+    enum Scene {
+        static let currentPath = "winfinder.currentPath"
+        static let sidebarVisible = "winfinder.sidebarVisible"
+    }
+}

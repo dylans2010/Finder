@@ -10,7 +10,7 @@
     <string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key>
     <string>$(CURRENT_PROJECT_VERSION)</string>
-<key>SUPublicEDKey</key>
+    <key>SUPublicEDKey</key>
     <string>frXfUUqi4faFqgLLmjN80vUAfvp9o9KVFXypYO4DQcg=</string>
     <key>SUFeedURL</key>
     <string>https://skimmenthal13.github.io/winfinder/appcast.xml</string>
@@ -68,19 +68,6 @@
                 <key>NSTextContent</key>
                 <string>FilePath</string>
             </dict>
-        </dict>
-    </array>
-    <key>UTExportedTypeDeclarations</key>
-    <array>
-        <dict>
-            <key>UTTypeIdentifier</key>
-            <string>com.winfinder.file-list</string>
-            <key>UTTypeDescription</key>
-            <string>WinFinder File List</string>
-            <key>UTTypeConformsTo</key>
-            <array>
-                <string>public.data</string>
-            </array>
         </dict>
     </array>
 </dict>

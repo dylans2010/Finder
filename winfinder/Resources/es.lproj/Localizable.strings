@@ -1,0 +1,157 @@
+/* App menu */
+"Check for Updates…" = "Buscar actualizaciones…";
+
+/* General */
+"Cancel" = "Cancelar";
+"Create" = "Crear";
+"Save" = "Guardar";
+"Remove" = "Eliminar";
+"Edit" = "Editar";
+"Delete" = "Eliminar";
+"Rename" = "Renombrar";
+"Path" = "Ruta";
+"Search" = "Buscar";
+"Choose…" = "Elegir…";
+"Choose Icon" = "Elegir icono";
+
+/* File list columns */
+"Name" = "Nombre";
+"Date Modified" = "Fecha de modificación";
+"Size" = "Tamaño";
+
+/* Status bar */
+"%lld items" = "%lld elementos";
+"%lld selected" = "%lld seleccionados";
+
+/* Context menu */
+"Open" = "Abrir";
+"Open With…" = "Abrir con…";
+"AirDrop" = "AirDrop";
+"Copy" = "Copiar";
+"Cut" = "Cortar";
+"Paste" = "Pegar";
+"Compress to ZIP" = "Comprimir en ZIP";
+"New Folder" = "Nueva carpeta";
+"New File" = "Nuevo archivo";
+
+/* Alerts and prompts */
+"Move %@ to Trash?" = "¿Mover %@ a la Papelera?";
+"Move to Trash" = "Mover a la Papelera";
+"Folder name:" = "Nombre de la carpeta:";
+"Untitled.txt" = "Sin título.txt";
+"File name:" = "Nombre del archivo:";
+
+/* Extensions manager */
+"Extensions" = "Extensiones";
+"No extensions" = "Sin extensiones";
+"Add JSON files to\n~/.config/winfinder/actions/" = "Añade archivos JSON en\n~/.config/winfinder/actions/";
+"Folder" = "Carpeta";
+"JSON File" = "Archivo JSON";
+"New Extension" = "Nueva extensión";
+"Edit Extension" = "Editar extensión";
+"Open Folder" = "Abrir carpeta";
+"Delete \"%@\"?" = "¿Eliminar «%@»?";
+"Manage Extensions…" = "Gestionar extensiones…";
+
+/* Extension form */
+"Action type" = "Tipo de acción";
+"Icon" = "Icono";
+"Select at least one context." = "Selecciona al menos un contexto.";
+"Menu items" = "Elementos del menú";
+"Add item" = "Añadir elemento";
+"Item name" = "Nombre del elemento";
+"Command {file}" = "Comando {file}";
+"Submenu name" = "Nombre del submenú";
+"Add child item" = "Añadir elemento hijo";
+"Change icon" = "Cambiar icono";
+"Remove icon" = "Eliminar icono";
+"Choose icon" = "Elegir icono";
+"E.g. Open with TextEdit" = "Ej. Abrir con TextEdit";
+"pdf, txt, * (all)" = "pdf, txt, * (todos)";
+"Context" = "Contexto";
+"File" = "Archivo";
+"Background" = "Fondo";
+
+/* Menu node types */
+"Command" = "Comando";
+"Separator" = "Separador";
+"Submenu" = "Submenú";
+
+/* Model errors */
+"Enter a command or at least one submenu item." = "Introduce un comando o al menos un elemento del submenú.";
+
+/* Keyboard shortcuts panel */
+"Keyboard Shortcuts" = "Atajos de teclado";
+"Navigation" = "Navegación";
+"Files and Folders" = "Archivos y carpetas";
+"Back" = "Atrás";
+"Forward" = "Adelante";
+"New Window" = "Nueva ventana";
+"General" = "General";
+"Delete Permanently" = "Eliminar definitivamente";
+"Settings" = "Configuración";
+
+/* File operation errors */
+"Operation failed" = "Error en la operación";
+
+/* Compression */
+"Archive" = "Archivo";
+"Creating archive…" = "Creando archivo…";
+"Archive creation failed." = "No se pudo crear el archivo.";
+"Cannot archive files outside the current folder." = "No se pueden comprimir archivos fuera de la carpeta actual.";
+
+/* Transfers and search */
+"Transferring %lld of %lld" = "Transfiriendo %lld de %lld";
+"First 500 results — refine your search" = "Primeros 500 resultados — afina la búsqueda";
+"Cannot transfer a folder into itself." = "No se puede transferir una carpeta dentro de sí misma.";
+"These files are already being moved." = "Estos archivos ya se están moviendo.";
+
+/* Native interface (toolbar, sidebar, path bar, dialogs, extension trust) */
+"Actions" = "Acciones";
+"Actions for the selected items" = "Acciones para los elementos seleccionados";
+"AirDrop is not available." = "AirDrop no está disponible.";
+"Ascending" = "Ascendente";
+"Change the sort order" = "Cambiar el orden";
+"Clear Recents" = "Borrar recientes";
+"Copy Path" = "Copiar ruta";
+"Create a new file" = "Crear un archivo nuevo";
+"Create a new folder" = "Crear una carpeta nueva";
+"Delete Permanently…" = "Eliminar permanentemente…";
+"Descending" = "Descendente";
+"Devices" = "Dispositivos";
+"Edit Path" = "Editar ruta";
+"Eject" = "Expulsar";
+"Empty Folder" = "Carpeta vacía";
+"Enabled" = "Activada";
+"Enclosing Folder" = "Carpeta contenedora";
+"Favorites" = "Favoritos";
+"Files" = "Archivos";
+"Find" = "Buscar";
+"Folder Unavailable" = "Carpeta no disponible";
+"Folders in %@" = "Carpetas en %@";
+"Go back" = "Atrás";
+"Go forward" = "Adelante";
+"Go to the enclosing folder" = "Ir a la carpeta contenedora";
+"Locations" = "Ubicaciones";
+"More" = "Más";
+"Needs approval before it can run" = "Requiere aprobación antes de ejecutarse";
+"No Folders" = "Sin carpetas";
+"Order" = "Orden";
+"Permanently delete %@?" = "¿Eliminar permanentemente %@?";
+"Recents" = "Recientes";
+"Refresh" = "Actualizar";
+"Reload this folder" = "Recargar esta carpeta";
+"Remove from Recents" = "Eliminar de recientes";
+"Review…" = "Revisar…";
+"Revoke Trust" = "Revocar confianza";
+"Searching" = "Buscando";
+"Show in Finder" = "Mostrar en el Finder";
+"Sidebar" = "Barra lateral";
+"Sort" = "Ordenar";
+"Sort By" = "Ordenar por";
+"The command exited with status %d." = "El comando terminó con el estado %d.";
+"The name “%@” can’t be used." = "El nombre “%@” no se puede usar.";
+"This extension runs the shell commands below with your user permissions. Trust it only if you know where it came from and what the commands do. If the file changes later, Win Finder will ask again." = "Esta extensión ejecuta los comandos de shell indicados abajo con tus permisos de usuario. Confía en ella solo si conoces su origen y sabes qué hacen los comandos. Si el archivo cambia más adelante, Win Finder volverá a preguntar.";
+"This operation cannot be undone." = "Esta operación no se puede deshacer.";
+"Trust" = "Confiar";
+"Trust “%@”?" = "¿Confiar en “%@”?";
