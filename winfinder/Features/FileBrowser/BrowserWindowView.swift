@@ -72,6 +72,9 @@ struct BrowserWindowView: View {
         .sheet(isPresented: $session.isShowingTags) {
             TagsEditorView(session: session)
         }
+        .sheet(item: $session.intelligenceSheet) { sheet in
+            IntelligenceSheetView(session: session, sheet: sheet)
+        }
         .sheet(isPresented: $isShowingOnboarding) {
             PermissionsOnboardingView()
                 .environment(services.permissions)

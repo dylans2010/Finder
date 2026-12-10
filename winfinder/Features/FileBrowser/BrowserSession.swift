@@ -50,6 +50,7 @@ final class BrowserSession {
         didSet { window?.tab.title = customTabTitle }
     }
     var isShowingCompare = false
+    var intelligenceSheet: IntelligenceSheet?
     /// Per window (and so per tab); new windows start in the preferred mode.
     var viewMode = BrowserViewMode.preferred
     /// Set by the window's view: SwiftUI's window-opening actions exist only there.

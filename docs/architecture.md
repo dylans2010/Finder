@@ -125,6 +125,7 @@ applies only what changed.
 | Extensions | `~/.config/winfinder/actions/` |
 | Smart folders | `~/Library/Application Support/Win Finder/SmartFolders.json` |
 | User file templates | `~/Library/Application Support/Win Finder/Templates/` |
+| Intelligence history | `~/Library/Application Support/Win Finder/IntelligenceHistory.json` |
 | Smart folders | `~/Library/Application Support/Win Finder/SmartFolders.json` |
 | User file templates | `~/Library/Application Support/Win Finder/Templates/` |
 
@@ -160,6 +161,17 @@ inference is separated from filesystem execution:
   extension (`sanitizedFileName`), shown beside the current name, and applied
   through the normal rename path only when the user presses Rename.
 - Nothing is sent off the Mac, and nothing runs until the user asks.
+
+Further model features follow the same rules:
+
+- Find with Natural Language: the model fills a fixed `@Generable` schema of
+  smart-folder rules (`NaturalLanguageSearch`); every field is validated and
+  clamped, shown for editing, and results come only from the filesystem search.
+- Suggest Names (2–20 files) plans renames with `BatchRename`'s conflict rules
+  and applies only checked rows through `BatchRename.apply`.
+- Describe Folder computes `FolderReport` statistics without reading contents;
+  the model writes a description from those statistics and names only.
+- Applied suggestions are logged to `IntelligenceHistory` (last 200 entries).
 
 Clean Folder does not use the model: `FolderAnalysis` finds candidates with
 deterministic checks and never deletes.
