@@ -19,6 +19,9 @@ final class BrowserSession {
     let model: FileExplorerModel
     let extensions: ExtensionStore
     let folderAccess: FolderAccessStore
+    let favorites: FavoriteFolders
+    let templates: FileTemplateStore
+    @ObservationIgnored let router: WindowRouter
 
     var dialog: BrowserDialog? {
         didSet { if let dialog { lastDialog = dialog } }
@@ -31,12 +34,23 @@ final class BrowserSession {
     var renameRequest: URL?
     var isEditingPath = false
     var isSearchPresented = false
+    var isInspectorPresented = false
+    var isShowingGoToFolder = false
+    var isShowingCommandPalette = false
+    /// Set by the window's view: SwiftUI's window-opening actions exist only there.
+    @ObservationIgnored var openBrowserWindow: (() -> Void)?
+    @ObservationIgnored var openInfoWindow: ((URL) -> Void)?
+    /// The file list, so commands can hand it keyboard focus (Quick Look needs it).
+    @ObservationIgnored weak var fileListView: NSView?
     @ObservationIgnored weak var window: NSWindow?
 
     init(services: AppServices) {
         model = FileExplorerModel(recents: services.recents, permissions: services.permissions)
         extensions = services.extensions
         folderAccess = services.folderAccess
+        favorites = services.favorites
+        templates = services.templates
+        router = services.router
     }
 
     var selectedItems: [FileItem] { model.selectedItems }

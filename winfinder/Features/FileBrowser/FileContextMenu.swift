@@ -23,47 +23,92 @@ extension NSMenuItem {
     }
 }
 
-/// Builds the file list's right-click menu for the current targets.
+extension NSMenuItem {
+    /// A menu item for a registered command, disabled when the command is.
+    static func command(_ id: String, session: BrowserSession) -> NSMenuItem? {
+        guard let command = CommandRegistry.command(id) else { return nil }
+        let item = NSMenuItem.action(command.title, symbol: command.symbol) { CommandRegistry.run(command, in: session) }
+        item.isEnabled = command.isEnabled(session)
+        return item
+    }
+
+    static func submenu(_ title: String, symbol: String, items: [NSMenuItem]) -> NSMenuItem {
+        let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        parent.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        items.forEach(menu.addItem)
+        parent.submenu = menu
+        return parent
+    }
+}
+
+/// Builds the file list's right-click menu for the current selection, or for the
+/// folder background when nothing is selected. Standard actions are the same
+/// registered commands the menu bar and toolbar use.
 enum FileContextMenu {
-    static func populate(_ menu: NSMenu, for items: [FileItem], session: BrowserSession) {
+    static func populate(_ menu: NSMenu, session: BrowserSession) {
         menu.removeAllItems()
+        // Items validate themselves; isEnabled must be respected.
+        menu.autoenablesItems = false
         let model = session.model
+        let items = session.selectedItems
+
+        func add(_ ids: String...) {
+            for id in ids {
+                if id.isEmpty { menu.addItem(.separator()) }
+                else if let item = NSMenuItem.command(id, session: session) { menu.addItem(item) }
+            }
+        }
+        let paste = NSMenuItem.action(String(localized: "Paste"), symbol: "doc.on.clipboard") { model.paste() }
+        paste.isEnabled = model.canPaste()
+        let copyPath = NSMenuItem.submenu(String(localized: "Copy as Path"), symbol: "doc.on.clipboard", items: PathFormat.allCases.map { format in
+            NSMenuItem.action(format.title) { session.copyPaths(format) }
+        })
 
         if let first = items.first {
-            menu.addItem(NSMenuItem.action(String(localized: "Open"), symbol: "arrow.up.forward.app") { session.open(items) })
+            let hasFolder = items.contains(where: \.isDirectory)
+            add("file.open")
             if let openWith = openWithItem(for: first, model: model) { menu.addItem(openWith) }
+            if hasFolder { add("file.openInNewTab", "file.openInNewWindow") }
+            add("file.quickLook", "")
+            menu.addItem(NSMenuItem.action(String(localized: "Copy"), symbol: "doc.on.doc") { model.copy(items) })
+            menu.addItem(NSMenuItem.action(String(localized: "Cut"), symbol: "scissors") { model.cut(items) })
+            menu.addItem(paste)
+            add("file.duplicate")
+            menu.addItem(copyPath)
+            add("", "file.rename", "file.compress")
+            if CommandRegistry.command("file.extract")?.isEnabled(session) == true { add("file.extract") }
+            menu.addItem(.separator())
+            let share = NSSharingServicePicker(items: items.map(\.url)).standardShareMenuItem
+            share.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: nil)
+            menu.addItem(share)
             menu.addItem(NSMenuItem.action(String(localized: "AirDrop"), symbol: "dot.radiowaves.left.and.right") {
                 session.airDrop(items)
             })
+            add("file.getInfo")
+            if hasFolder { add("", "tools.terminal", "tools.favorite") }
+        } else {
+            add("file.newFolder", "file.newFile")
+            menu.addItem(NSMenuItem.submenu(String(localized: "New File from Template"), symbol: "doc.badge.plus",
+                                            items: templateItems(session: session)))
+            menu.addItem(paste)
             menu.addItem(.separator())
-            menu.addItem(NSMenuItem.action(String(localized: "Copy"), symbol: "doc.on.doc") { model.copy(items) })
-            menu.addItem(NSMenuItem.action(String(localized: "Cut"), symbol: "scissors") { model.cut(items) })
-        }
-
-        let paste = NSMenuItem.action(String(localized: "Paste"), symbol: "doc.on.clipboard") { model.paste() }
-        paste.isEnabled = model.canPaste()
-        menu.addItem(paste)
-
-        if !items.isEmpty {
-            menu.addItem(.separator())
-            if items.count == 1 {
-                menu.addItem(NSMenuItem.action(String(localized: "Rename"), symbol: "pencil") {
-                    model.selection = [items[0].url]
-                    session.requestRename()
-                })
+            menu.addItem(NSMenuItem.action(String(localized: "Select All"), symbol: "checklist") {
+                model.selection = Set(model.displayed.map(\.url))
+            })
+            add("view.refresh")
+            menu.addItem(sortItem(model: model))
+            let hidden = NSMenuItem.action(String(localized: "Show Hidden Files"), symbol: "eye.slash") {
+                let defaults = UserDefaults.standard
+                defaults.set(!defaults.bool(forKey: PreferenceKey.showHiddenFiles), forKey: PreferenceKey.showHiddenFiles)
             }
-            let compress = NSMenuItem.action(String(localized: "Compress to ZIP"), symbol: "archivebox") { model.compress(items) }
-            compress.isEnabled = !model.isCompressing
-            menu.addItem(compress)
+            hidden.state = model.showsHiddenFiles ? .on : .off
+            menu.addItem(hidden)
+            menu.addItem(.separator())
+            menu.addItem(copyPath)
+            add("file.getInfo", "tools.terminal", "tools.favorite")
         }
-
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem.action(String(localized: "New Folder"), symbol: "folder.badge.plus") {
-            session.requestNewItem(folder: true)
-        })
-        menu.addItem(NSMenuItem.action(String(localized: "New File"), symbol: "doc.badge.plus") {
-            session.requestNewItem(folder: false)
-        })
 
         let actions = session.extensionActions(for: items)
         if !actions.isEmpty {
@@ -88,8 +133,38 @@ enum FileContextMenu {
             delete.keyEquivalentModifierMask = .option
             menu.addItem(delete)
         }
-        // Items validate themselves; isEnabled above must be respected.
-        menu.autoenablesItems = false
+    }
+
+    private static func templateItems(session: BrowserSession) -> [NSMenuItem] {
+        var items = FileTemplateStore.builtIn.map { template in
+            NSMenuItem.action(template.name) { session.createFile(from: template) }
+        }
+        let userTemplates = session.templates.userTemplates
+        if !userTemplates.isEmpty {
+            items.append(.separator())
+            items += userTemplates.map { template in NSMenuItem.action(template.name) { session.createFile(from: template) } }
+        }
+        items.append(.separator())
+        items.append(NSMenuItem.action(String(localized: "Show Templates Folder")) { session.showTemplatesFolder() })
+        return items
+    }
+
+    private static func sortItem(model: FileExplorerModel) -> NSMenuItem {
+        let keys: [(String, FileSort.Key)] = [
+            (String(localized: "Name"), .name), (String(localized: "Date Modified"), .dateModified), (String(localized: "Size"), .size),
+        ]
+        var items = keys.map { title, key in
+            let item = NSMenuItem.action(title) { model.sort.key = key }
+            item.state = model.sort.key == key ? .on : .off
+            return item
+        }
+        items.append(.separator())
+        for (title, ascending) in [(String(localized: "Ascending"), true), (String(localized: "Descending"), false)] {
+            let item = NSMenuItem.action(title) { model.sort.ascending = ascending }
+            item.state = model.sort.ascending == ascending ? .on : .off
+            items.append(item)
+        }
+        return NSMenuItem.submenu(String(localized: "Sort By"), symbol: "arrow.up.arrow.down", items: items)
     }
 
     private static func openWithItem(for item: FileItem, model: FileExplorerModel) -> NSMenuItem? {

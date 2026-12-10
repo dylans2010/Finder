@@ -2,58 +2,78 @@ import SwiftUI
 
 /// Menu-bar commands for the frontmost browser window. `@FocusedValue` resolves to
 /// that window's session, so commands are disabled when no browser window is active
-/// and can never act on a background window.
+/// and can never act on a background window. The items themselves come from
+/// `CommandRegistry`.
 struct BrowserCommands: Commands {
     @FocusedValue(BrowserSession.self) private var session
     @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
 
-    private static let f2 = KeyEquivalent(Character(UnicodeScalar(NSF2FunctionKey)!))
-
     var body: some Commands {
-        let model = session?.model
-        let selectedItems = session?.selectedItems ?? []
-
         CommandGroup(after: .newItem) {
-            Button(String(localized: "New Folder")) { session?.requestNewItem(folder: true) }
-                .keyboardShortcut("n", modifiers: [.command, .shift])
-            Button(String(localized: "New File")) { session?.requestNewItem(folder: false) }
-                .keyboardShortcut("f", modifiers: [.command, .shift])
-            Divider()
-            Button(String(localized: "Open")) { session?.open(selectedItems) }
-                .keyboardShortcut("o")
-                .disabled(selectedItems.isEmpty)
-            Button(String(localized: "Rename")) { session?.requestRename() }
-                .keyboardShortcut(Self.f2, modifiers: [])
-                .disabled(selectedItems.count != 1)
-            Button(String(localized: "Compress to ZIP")) { model?.compress(selectedItems) }
-                .disabled(selectedItems.isEmpty || model?.isCompressing == true)
-            Button(String(localized: "Move to Trash")) { session?.requestTrash(selectedItems, confirming: false) }
-                .keyboardShortcut(.delete)
-                .disabled(selectedItems.isEmpty)
+            CommandMenuItems(ids: [
+                "file.newTab", "file.reopenClosedTab", "file.closeOtherTabs", "",
+                "file.newFolder", "file.newFile",
+            ], session: session)
+            templatesMenu
+            CommandMenuItems(ids: [
+                "", "file.open", "file.openInNewTab", "file.openInNewWindow", "",
+                "file.getInfo", "file.quickLook", "file.rename", "file.duplicate", "",
+                "file.compress", "file.extract", "file.trash",
+            ], session: session)
         }
 
+        CommandGroup(after: .pasteboard) {
+            CommandMenuItems(ids: ["edit.copyPath"], session: session)
+        }
         CommandGroup(after: .textEditing) {
-            Button(String(localized: "Find")) { session?.focusSearch() }
-                .keyboardShortcut("f")
+            CommandMenuItems(ids: ["edit.find"], session: session)
         }
 
         CommandGroup(after: .toolbar) {
-            Button(String(localized: "Back")) { model?.navigateBack() }
-                .keyboardShortcut(.leftArrow, modifiers: .option)
-                .disabled(model?.canGoBack != true)
-            Button(String(localized: "Forward")) { model?.navigateForward() }
-                .keyboardShortcut(.rightArrow, modifiers: .option)
-                .disabled(model?.canGoForward != true)
-            Button(String(localized: "Enclosing Folder")) { model?.navigateUp() }
-                .keyboardShortcut(.upArrow)
-                .disabled(model?.canGoUp != true)
-            Button(String(localized: "Edit Path")) { session?.isEditingPath = true }
-                .keyboardShortcut("l")
-            Button(String(localized: "Refresh")) { model?.reload() }
-                .keyboardShortcut("r")
+            CommandMenuItems(ids: ["view.inspector", "view.editPath", "view.refresh"], session: session)
             Toggle(String(localized: "Show Hidden Files"), isOn: $showHiddenFiles)
                 .keyboardShortcut(".", modifiers: [.command, .shift])
             Divider()
         }
+
+        CommandMenu(String(localized: "Go")) {
+            CommandMenuItems(ids: [
+                "go.back", "go.forward", "go.up", "",
+                "go.home", "go.desktop", "go.documents", "go.downloads", "go.applications", "go.utilities", "go.computer", "",
+                "go.folder",
+            ], session: session)
+        }
+
+        CommandMenu(String(localized: "Tools")) {
+            CommandMenuItems(ids: ["tools.commandPalette", "", "tools.terminal", "tools.favorite", "tools.templates"], session: session)
+        }
+    }
+
+    private var templatesMenu: some View {
+        Menu(String(localized: "New File from Template")) {
+            if let session {
+                TemplateMenuItems(session: session)
+            }
+        }
+        .disabled(session == nil)
+    }
+}
+
+/// The built-in and user templates as menu items.
+struct TemplateMenuItems: View {
+    let session: BrowserSession
+
+    var body: some View {
+        ForEach(FileTemplateStore.builtIn) { template in
+            Button(template.name) { session.createFile(from: template) }
+        }
+        if !session.templates.userTemplates.isEmpty {
+            Divider()
+            ForEach(session.templates.userTemplates) { template in
+                Button(template.name) { session.createFile(from: template) }
+            }
+        }
+        Divider()
+        Button(String(localized: "Show Templates Folder")) { session.showTemplatesFolder() }
     }
 }

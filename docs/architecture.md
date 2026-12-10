@@ -11,7 +11,9 @@ checks, with the standard control appearance as the fallback.
 ```
 winfinder/
 ├── App/            App entry point, app delegate, menu commands, window routing
-├── Core/           No UI. Usable and tested without a window.
+├── Core/           No UI (Commands excepted). Usable and tested without a window.
+│   ├── Commands/        CommandRegistry: every menu/toolbar/palette command, defined once
+│   ├── Metadata/        File details, folder statistics, checksums
 │   ├── FileSystem/      Directory listing, FSEvents watching, volumes, name collisions
 │   ├── FileOperations/  Copy/move worker, ZIP creation, cut/copy clipboard state, errors
 │   ├── Navigation/      Back/forward history
@@ -23,6 +25,8 @@ winfinder/
 ├── Features/       One folder per piece of UI, with the state it owns
 │   ├── FileBrowser/     Window root, per-window model and session, NSTableView list
 │   ├── Sidebar/  Toolbar/  PathBar/  Settings/  KeyboardShortcuts/
+│   ├── Inspector/  GoToFolder/  CommandPalette/
+│   ├── Inspector/  GoToFolder/  CommandPalette/
 │   ├── Permissions/     Onboarding sheet and Settings pane
 │   ├── Extensions/      Manifest format, store and trust, runner, settings UI
 │   └── Minesweeper/     Easter egg
@@ -47,6 +51,30 @@ frontmost one through `@FocusedValue`, so a command can never act on a backgroun
 window. External requests (the `winfinder://` URL scheme, the Services menu,
 folder-open events) go through `WindowRouter`, which holds a request until a
 window exists.
+
+## Commands
+
+`CommandRegistry` holds every command once: identifier, title, symbol, shortcut,
+an enabled rule and an action, both taking the window's `BrowserSession`. The menu
+bar (`CommandMenuItems`), toolbar buttons, the context menu (`NSMenuItem.command`)
+and the Command Palette render from it and run through `CommandRegistry.run`,
+which refuses disabled commands. A test fails if two commands share a shortcut.
+
+Tabs are native window tabs: each tab is a browser window with its own session,
+so history, selection, sort and search are per tab and inactive tabs do no work
+beyond watching their folder.
+
+## Commands
+
+`CommandRegistry` holds every command once: identifier, title, symbol, shortcut,
+an enabled rule and an action, both taking the window's `BrowserSession`. The menu
+bar (`CommandMenuItems`), toolbar buttons, the context menu (`NSMenuItem.command`)
+and the Command Palette render from it and run through `CommandRegistry.run`,
+which refuses disabled commands. A test fails if two commands share a shortcut.
+
+Tabs are native window tabs: each tab is a browser window with its own session,
+so history, selection, sort and search are per tab and inactive tabs do no work
+beyond watching their folder.
 
 ## Threading
 
@@ -86,6 +114,8 @@ applies only what changed.
 | Preferences, recent folders, trusted-extension fingerprints, folder bookmarks, column layout | `UserDefaults` (`com.skimmenthal.winfinder`), keys in `PreferenceKey` |
 | Current folder and sidebar visibility per window | Scene storage (system window restoration) |
 | Extensions | `~/.config/winfinder/actions/` |
+| User file templates | `~/Library/Application Support/Win Finder/Templates/` |
+| User file templates | `~/Library/Application Support/Win Finder/Templates/` |
 
 ## Permissions
 

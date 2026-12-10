@@ -2,6 +2,8 @@ import Sparkle
 import SwiftUI
 
 enum WindowID {
+    static let browser = "browser"
+    static let info = "info"
     static let keyboardShortcuts = "keyboard-shortcuts"
     static let minesweeper = "minesweeper"
 }
@@ -11,16 +13,23 @@ struct WinFinderApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: WindowID.browser) {
             BrowserWindowView(services: appDelegate.services)
         }
         .defaultSize(width: 960, height: 620)
         .windowResizability(.contentMinSize)
         .commands {
             SidebarCommands()
+            ToolbarCommands()
             BrowserCommands()
             ApplicationCommands(updater: appDelegate.updaterController.updater)
         }
+
+        WindowGroup(id: WindowID.info, for: URL.self) { $url in
+            if let url { GetInfoView(url: url) }
+        }
+        .windowResizability(.contentSize)
+        .commandsRemoved()
 
         Window(String(localized: "Keyboard Shortcuts"), id: WindowID.keyboardShortcuts) {
             KeyboardShortcutsView()

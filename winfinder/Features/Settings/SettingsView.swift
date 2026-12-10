@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum SettingsTab: String {
     case general, permissions, extensions
@@ -31,11 +32,26 @@ struct SettingsView: View {
 private struct GeneralSettingsView: View {
     @AppStorage(PreferenceKey.useAsDefaultFolderHandler) private var useAsDefaultHandler = false
     @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
+    @AppStorage(PreferenceKey.terminalApplication) private var terminalPath = ""
 
     var body: some View {
         Form {
             Section {
                 Toggle(String(localized: "Show Hidden Files"), isOn: $showHiddenFiles)
+            }
+            Section {
+                LabeledContent(String(localized: "Terminal Application")) {
+                    HStack {
+                        Text(BrowserSession.terminalApplicationURL.map { FileManager.default.displayName(atPath: $0.path) } ?? "—")
+                            .foregroundStyle(.secondary)
+                        Button(String(localized: "Choose…"), action: chooseTerminal)
+                        if !terminalPath.isEmpty {
+                            Button(String(localized: "Reset")) { terminalPath = "" }
+                        }
+                    }
+                }
+            } footer: {
+                Text("Used by Open in Terminal.")
             }
             Section {
                 Toggle("Use Win Finder as default folder handler", isOn: $useAsDefaultHandler)
@@ -50,5 +66,13 @@ private struct GeneralSettingsView: View {
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func chooseTerminal() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url { terminalPath = url.path }
     }
 }

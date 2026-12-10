@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+### Commands, tabs and inspection
+- Central command registry: menus, toolbar buttons, the context menu and the new
+  Command Palette (`Shift+Cmd+P`) run the same commands with the same enabled rules.
+- Go menu: Back (`Cmd+[`), Forward (`Cmd+]`), Home, Desktop, Documents, Downloads,
+  Applications, Utilities, Computer and Go to Folder (`Shift+Cmd+G`) with `~`,
+  relative paths, pasted file URLs and folder completion. `Option+Left/Right`
+  still work in the file list.
+- Native window tabs: New Tab (`Cmd+T`), Open in New Tab / New Window, Reopen
+  Closed Tab (`Shift+Cmd+T`), Close Other Tabs.
+- Inspector (`Option+Cmd+I`) and Get Info windows (`Cmd+I`): type, sizes, dates,
+  link targets, permissions, image and PDF metadata, on-demand folder totals, and
+  SHA-256/SHA-512/SHA-1/MD5 checksums with comparison.
+- Quick Look (Space or `Cmd+Y`), Duplicate (`Cmd+D`), Extract Archive (ZIP), Copy as
+  Path (`Option+Cmd+C`) in seven formats, Share, Open in Terminal.
+- New File from Template: 13 built-in templates plus any files in
+  `~/Library/Application Support/Win Finder/Templates`.
+- Favorite folders in the sidebar; customizable toolbar (View ▸ Customize Toolbar…).
+
+### Commands, tabs and inspection
+- Central command registry: menus, toolbar buttons, the context menu and the new
+  Command Palette (`Shift+Cmd+P`) run the same commands with the same enabled rules.
+- Go menu: Back (`Cmd+[`), Forward (`Cmd+]`), Home, Desktop, Documents, Downloads,
+  Applications, Utilities, Computer and Go to Folder (`Shift+Cmd+G`) with `~`,
+  relative paths, pasted file URLs and folder completion. `Option+Left/Right`
+  still work in the file list.
+- Native window tabs: New Tab (`Cmd+T`), Open in New Tab / New Window, Reopen
+  Closed Tab (`Shift+Cmd+T`), Close Other Tabs.
+- Inspector (`Option+Cmd+I`) and Get Info windows (`Cmd+I`): type, sizes, dates,
+  link targets, permissions, image and PDF metadata, on-demand folder totals, and
+  SHA-256/SHA-512/SHA-1/MD5 checksums with comparison.
+- Quick Look (Space or `Cmd+Y`), Duplicate (`Cmd+D`), Extract Archive (ZIP), Copy as
+  Path (`Option+Cmd+C`) in seven formats, Share, Open in Terminal.
+- New File from Template: 13 built-in templates plus any files in
+  `~/Library/Application Support/Win Finder/Templates`.
+- Favorite folders in the sidebar; customizable toolbar (View ▸ Customize Toolbar…).
+
 ### Permissions
 - First-launch guide and a Settings ▸ Permissions pane showing Full Disk Access
   and per-folder status as actually observed, with buttons for System Settings,
@@ -56,7 +92,7 @@
 - Split the 900-line model and 950-line view into feature folders
   (see `docs/architecture.md`); adopt the Swift 6 language mode.
 - Replace `print` debugging and `NSError` literals with unified logging and typed errors.
-- 35 regression tests (was 17). Remove the unused custom drag type, stray icon
+- 53 regression tests (was 17). Remove the unused custom drag type, stray icon
   sources, Xcode user data and template UI tests.
 - The window subtitle no longer shows the app version (see About Win Finder).
 

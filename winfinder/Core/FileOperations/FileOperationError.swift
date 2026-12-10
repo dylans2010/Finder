@@ -4,6 +4,7 @@ nonisolated enum FileOperationError: LocalizedError, Equatable {
     case folderIntoItself
     case outsideCurrentFolder
     case archiveFailed(status: Int32)
+    case extractionFailed(status: Int32)
     case alreadyMoving
     case invalidName(String)
 
@@ -15,6 +16,8 @@ nonisolated enum FileOperationError: LocalizedError, Equatable {
             String(localized: "Cannot archive files outside the current folder.")
         case .archiveFailed(let status):
             String(localized: "Archive creation failed.") + " (zip: \(status))"
+        case .extractionFailed(let status):
+            String(localized: "The archive could not be extracted.") + " (ditto: \(status))"
         case .alreadyMoving:
             String(localized: "These files are already being moved.")
         case .invalidName(let name):

@@ -1,0 +1,144 @@
+import Foundation
+import ImageIO
+import PDFKit
+import UniformTypeIdentifiers
+
+/// Everything the inspector and Get Info show about one item. Every field is read
+/// from the filesystem or the file itself; a value that cannot be read is nil.
+nonisolated struct FileDetails: Sendable, Equatable {
+    var url: URL
+    var name: String
+    var kind: String?
+    var typeIdentifier: String?
+    var isDirectory = false
+    var isPackage = false
+    var isHidden = false
+    var isLocked = false
+    var isSymbolicLink = false
+    var isAlias = false
+    /// Where a symbolic link or alias points.
+    var linkDestination: String?
+    var size: Int64?
+    var allocatedSize: Int64?
+    var created: Date?
+    var modified: Date?
+    var lastOpened: Date?
+    var owner: String?
+    var group: String?
+    var posixPermissions: Int?
+    var isReadable = false
+    var isWritable = false
+    var isExecutable = false
+    var imagePixelSize: CGSize?
+    var imageMetadata: [String: String] = [:]
+    var pdfPageCount: Int?
+
+    /// e.g. "rwxr-xr-x (755)".
+    var permissionsDescription: String? {
+        guard let posixPermissions else { return nil }
+        let symbols = ["r", "w", "x"]
+        var text = ""
+        for shift in stride(from: 8, through: 0, by: -1) {
+            text += posixPermissions & (1 << shift) != 0 ? symbols[(8 - shift) % 3] : "-"
+        }
+        return "\(text) (\(String(posixPermissions & 0o777, radix: 8)))"
+    }
+
+    @concurrent
+    static func load(_ url: URL) async throws -> FileDetails {
+        let keys: Set<URLResourceKey> = [
+            .localizedTypeDescriptionKey, .contentTypeKey, .isDirectoryKey, .isPackageKey, .isHiddenKey,
+            .isUserImmutableKey, .isSymbolicLinkKey, .isAliasFileKey, .fileSizeKey, .totalFileAllocatedSizeKey,
+            .creationDateKey, .contentModificationDateKey, .contentAccessDateKey,
+            .isReadableKey, .isWritableKey, .isExecutableKey,
+        ]
+        let values = try url.resourceValues(forKeys: keys)
+        var details = FileDetails(url: url, name: url.lastPathComponent)
+        details.kind = values.localizedTypeDescription
+        details.typeIdentifier = values.contentType?.identifier
+        details.isDirectory = values.isDirectory ?? false
+        details.isPackage = values.isPackage ?? false
+        details.isHidden = values.isHidden ?? false
+        details.isLocked = values.isUserImmutable ?? false
+        details.isSymbolicLink = values.isSymbolicLink ?? false
+        details.isAlias = (values.isAliasFile ?? false) && !details.isSymbolicLink
+        if !details.isDirectory {
+            details.size = values.fileSize.map(Int64.init)
+            details.allocatedSize = values.totalFileAllocatedSize.map(Int64.init)
+        }
+        details.created = values.creationDate
+        details.modified = values.contentModificationDate
+        details.lastOpened = values.contentAccessDate
+        details.isReadable = values.isReadable ?? false
+        details.isWritable = values.isWritable ?? false
+        details.isExecutable = values.isExecutable ?? false
+
+        if details.isSymbolicLink {
+            details.linkDestination = try? FileManager.default.destinationOfSymbolicLink(atPath: url.path)
+        } else if details.isAlias {
+            details.linkDestination = (try? URL(resolvingAliasFileAt: url))?.path
+        }
+        if let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) {
+            details.owner = attributes[.ownerAccountName] as? String
+            details.group = attributes[.groupOwnerAccountName] as? String
+            details.posixPermissions = (attributes[.posixPermissions] as? NSNumber)?.intValue
+        }
+
+        if let type = values.contentType, !details.isDirectory {
+            if type.conforms(to: .image) { details.readImageMetadata() }
+            if type.conforms(to: .pdf) { details.pdfPageCount = PDFDocument(url: url)?.pageCount }
+        }
+        return details
+    }
+
+    /// Reads header properties only; the image itself is not decoded.
+    private mutating func readImageMetadata() {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return }
+        if let width = properties[kCGImagePropertyPixelWidth] as? Double,
+           let height = properties[kCGImagePropertyPixelHeight] as? Double {
+            imagePixelSize = CGSize(width: width, height: height)
+        }
+        if let model = properties[kCGImagePropertyColorModel] as? String { imageMetadata["Color Model"] = model }
+        if let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
+            if let make = tiff[kCGImagePropertyTIFFMake] as? String { imageMetadata["Camera Make"] = make }
+            if let model = tiff[kCGImagePropertyTIFFModel] as? String { imageMetadata["Camera Model"] = model }
+        }
+        if let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] {
+            if let taken = exif[kCGImagePropertyExifDateTimeOriginal] as? String { imageMetadata["Date Taken"] = taken }
+            if let lens = exif[kCGImagePropertyExifLensModel] as? String { imageMetadata["Lens"] = lens }
+        }
+    }
+}
+
+/// Recursive totals for a folder, computed on demand.
+nonisolated struct FolderStatistics: Sendable, Equatable {
+    var fileCount = 0
+    var folderCount = 0
+    var hiddenCount = 0
+    var totalSize: Int64 = 0
+    var allocatedSize: Int64 = 0
+
+    /// Walks the folder off the caller's actor. Returns nil if the task is cancelled.
+    @concurrent
+    static func compute(for folder: URL) async -> FolderStatistics? {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isHiddenKey, .fileSizeKey, .totalFileAllocatedSizeKey]
+        guard let enumerator = FileManager.default.enumerator(
+            at: folder, includingPropertiesForKeys: keys, options: [], errorHandler: { _, _ in true }
+        ) else { return FolderStatistics() }
+        var statistics = FolderStatistics()
+        while let url = enumerator.nextObject() as? URL {
+            if Task.isCancelled { return nil }
+            guard let values = try? url.resourceValues(forKeys: Set(keys)) else { continue }
+            if values.isHidden == true { statistics.hiddenCount += 1 }
+            if values.isDirectory == true {
+                statistics.folderCount += 1
+            } else {
+                statistics.fileCount += 1
+                statistics.totalSize += Int64(values.fileSize ?? 0)
+                statistics.allocatedSize += Int64(values.totalFileAllocatedSize ?? 0)
+            }
+        }
+        return statistics
+    }
+}

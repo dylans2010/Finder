@@ -1,62 +1,57 @@
 import SwiftUI
 
-/// Reference list of the app's keyboard shortcuts (Help ▸ Keyboard Shortcuts).
+/// Reference list of keyboard shortcuts (Help ▸ Keyboard Shortcuts). Menu commands
+/// are read from `CommandRegistry`, so this list cannot drift from the menus.
 struct KeyboardShortcutsView: View {
     private struct Shortcut: Identifiable {
         let label: String
         let keys: String
-        var id: String { label }
+        var id: String { label + keys }
     }
 
-    private struct Group: Identifiable {
-        let title: String
-        let shortcuts: [Shortcut]
-        var id: String { title }
-    }
-
-    private let groups = [
-        Group(title: String(localized: "Navigation"), shortcuts: [
-            Shortcut(label: String(localized: "Back"), keys: "⌥←"),
-            Shortcut(label: String(localized: "Forward"), keys: "⌥→"),
-            Shortcut(label: String(localized: "Enclosing Folder"), keys: "⌘↑"),
-            Shortcut(label: String(localized: "Edit Path"), keys: "⌘L"),
-            Shortcut(label: String(localized: "Find"), keys: "⌘F"),
-            Shortcut(label: String(localized: "Refresh"), keys: "⌘R"),
-        ]),
-        Group(title: String(localized: "Files and Folders"), shortcuts: [
-            Shortcut(label: String(localized: "New Window"), keys: "⌘N"),
-            Shortcut(label: String(localized: "New Folder"), keys: "⇧⌘N"),
-            Shortcut(label: String(localized: "New File"), keys: "⇧⌘F"),
-            Shortcut(label: String(localized: "Open"), keys: "↩"),
-            Shortcut(label: String(localized: "Rename"), keys: "F2"),
-            Shortcut(label: String(localized: "Delete"), keys: "⌫"),
-            Shortcut(label: String(localized: "Delete Permanently"), keys: "⇧⌫"),
-        ]),
-        Group(title: String(localized: "General"), shortcuts: [
-            Shortcut(label: String(localized: "Copy"), keys: "⌘C"),
-            Shortcut(label: String(localized: "Cut"), keys: "⌘X"),
-            Shortcut(label: String(localized: "Paste"), keys: "⌘V"),
-            Shortcut(label: String(localized: "Settings"), keys: "⌘,"),
-            Shortcut(label: String(localized: "Manage Extensions…"), keys: "⇧⌘E"),
-        ]),
+    /// Keys handled by the file list itself rather than by a menu command.
+    private let fileListShortcuts = [
+        Shortcut(label: String(localized: "Open"), keys: "↩"),
+        Shortcut(label: String(localized: "Quick Look"), keys: "Space"),
+        Shortcut(label: String(localized: "Delete"), keys: "⌫"),
+        Shortcut(label: String(localized: "Delete Permanently"), keys: "⇧⌫"),
+        Shortcut(label: String(localized: "Back"), keys: "⌥←"),
+        Shortcut(label: String(localized: "Forward"), keys: "⌥→"),
+        Shortcut(label: String(localized: "Copy"), keys: "⌘C"),
+        Shortcut(label: String(localized: "Cut"), keys: "⌘X"),
+        Shortcut(label: String(localized: "Paste"), keys: "⌘V"),
+        Shortcut(label: String(localized: "Show Hidden Files"), keys: "⇧⌘."),
     ]
+
+    private func shortcuts(in category: AppCommand.Category) -> [Shortcut] {
+        CommandRegistry.all.filter { $0.category == category }.compactMap { command in
+            command.shortcutDescription.map { Shortcut(label: command.title, keys: $0) }
+        }
+    }
 
     var body: some View {
         Form {
-            ForEach(groups) { group in
-                Section(group.title) {
-                    ForEach(group.shortcuts) { shortcut in
-                        LabeledContent(shortcut.label) {
-                            Text(shortcut.keys)
-                                .font(.body.monospaced())
-                                .foregroundStyle(.secondary)
-                        }
+            section(String(localized: "Files and Folders"), fileListShortcuts)
+            ForEach(AppCommand.Category.allCases, id: \.self) { category in
+                section(category.title, shortcuts(in: category))
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 380, height: 520)
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, _ shortcuts: [Shortcut]) -> some View {
+        if !shortcuts.isEmpty {
+            Section(title) {
+                ForEach(shortcuts) { shortcut in
+                    LabeledContent(shortcut.label) {
+                        Text(shortcut.keys)
+                            .font(.body.monospaced())
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
         }
-        .formStyle(.grouped)
-        .frame(width: 380)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }

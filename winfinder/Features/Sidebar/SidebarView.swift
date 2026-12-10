@@ -55,6 +55,15 @@ struct SidebarView: View {
                 ForEach(Self.favorites) { place in
                     row(place.name, symbol: place.symbol, path: place.path).tag(SidebarItem.place(place.path))
                 }
+                // Folders the user added; missing ones (ejected volume) are hidden, not forgotten.
+                ForEach(session.favorites.paths.filter(DirectoryLister.isDirectory(atPath:)), id: \.self) { path in
+                    row(FileManager.default.displayName(atPath: path), symbol: "folder", path: path) {
+                        Button(String(localized: "Remove from Favorites"), systemImage: "star.slash") {
+                            session.favorites.remove(path)
+                        }
+                    }
+                    .tag(SidebarItem.place(path))
+                }
             }
             Section(String(localized: "Locations"), isExpanded: $locationsExpanded) {
                 ForEach(Self.locations) { place in
@@ -94,7 +103,7 @@ struct SidebarView: View {
         Binding(
             get: {
                 let path = model.currentPath
-                let places = Self.favorites.map(\.path) + Self.locations.map(\.path) + devices.map(\.url.path)
+                let places = Self.favorites.map(\.path) + session.favorites.paths + Self.locations.map(\.path) + devices.map(\.url.path)
                 if places.contains(path) { return .place(path) }
                 return recentPaths.contains(path) ? .recent(path) : nil
             },

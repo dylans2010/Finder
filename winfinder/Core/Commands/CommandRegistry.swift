@@ -1,0 +1,201 @@
+import SwiftUI
+
+/// One user-invocable action. Menus, the toolbar and the command palette all
+/// render and run commands from `CommandRegistry`, so an action has a single
+/// implementation and a single enabled-state rule.
+struct AppCommand: Identifiable {
+    enum Category: String, CaseIterable {
+        case file, edit, view, go, tools
+
+        var title: String {
+            switch self {
+            case .file: String(localized: "File")
+            case .edit: String(localized: "Edit")
+            case .view: String(localized: "View")
+            case .go: String(localized: "Go")
+            case .tools: String(localized: "Tools")
+            }
+        }
+    }
+
+    let id: String
+    let title: String
+    let symbol: String
+    let category: Category
+    var shortcut: KeyboardShortcut?
+    var isEnabled: (BrowserSession) -> Bool = { _ in true }
+    let action: (BrowserSession) -> Void
+
+    /// e.g. "⇧⌘G", for the palette and the shortcuts window.
+    var shortcutDescription: String? {
+        guard let shortcut else { return nil }
+        var text = ""
+        if shortcut.modifiers.contains(.control) { text += "⌃" }
+        if shortcut.modifiers.contains(.option) { text += "⌥" }
+        if shortcut.modifiers.contains(.shift) { text += "⇧" }
+        if shortcut.modifiers.contains(.command) { text += "⌘" }
+        switch shortcut.key {
+        case .upArrow: text += "↑"
+        case .downArrow: text += "↓"
+        case .leftArrow: text += "←"
+        case .rightArrow: text += "→"
+        case .delete: text += "⌫"
+        case .return: text += "↩"
+        case .space: text += "Space"
+        case CommandRegistry.f2Key: text += "F2"
+        default: text += String(shortcut.key.character).uppercased()
+        }
+        return text
+    }
+}
+
+enum CommandRegistry {
+    static let f2Key: KeyEquivalent = {
+        guard let scalar = UnicodeScalar(NSF2FunctionKey) else { return KeyEquivalent("\u{F705}") }
+        return KeyEquivalent(Character(scalar))
+    }()
+
+    static let all: [AppCommand] = file + edit + view + go + tools
+    private static let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+    static func command(_ id: String) -> AppCommand? { byID[id] }
+
+    /// Runs a command if it is currently enabled, and remembers it for the palette.
+    static func run(_ command: AppCommand, in session: BrowserSession, defaults: UserDefaults = .standard) {
+        guard command.isEnabled(session) else { return }
+        var recent = defaults.stringArray(forKey: PreferenceKey.recentCommands) ?? []
+        recent.removeAll { $0 == command.id }
+        recent.insert(command.id, at: 0)
+        defaults.set(Array(recent.prefix(8)), forKey: PreferenceKey.recentCommands)
+        command.action(session)
+    }
+
+    static var recentIDs: [String] {
+        UserDefaults.standard.stringArray(forKey: PreferenceKey.recentCommands) ?? []
+    }
+
+    // MARK: Definitions
+
+    private static let hasSelection: (BrowserSession) -> Bool = { !$0.model.selection.isEmpty }
+    private static let hasSingleSelection: (BrowserSession) -> Bool = { $0.model.selection.count == 1 }
+
+    private static let file: [AppCommand] = [
+        AppCommand(id: "file.newTab", title: String(localized: "New Tab"), symbol: "plus.rectangle.on.rectangle", category: .file,
+                   shortcut: KeyboardShortcut("t")) { $0.openNewTab() },
+        AppCommand(id: "file.reopenClosedTab", title: String(localized: "Reopen Closed Tab"), symbol: "arrow.uturn.backward", category: .file,
+                   shortcut: KeyboardShortcut("t", modifiers: [.command, .shift]),
+                   isEnabled: { $0.canReopenClosedTab }) { $0.reopenClosedTab() },
+        AppCommand(id: "file.closeOtherTabs", title: String(localized: "Close Other Tabs"), symbol: "xmark.rectangle", category: .file,
+                   isEnabled: { $0.hasOtherTabs }) { $0.closeOtherTabs() },
+        AppCommand(id: "file.newFolder", title: String(localized: "New Folder"), symbol: "folder.badge.plus", category: .file,
+                   shortcut: KeyboardShortcut("n", modifiers: [.command, .shift])) { $0.requestNewItem(folder: true) },
+        AppCommand(id: "file.newFile", title: String(localized: "New File"), symbol: "doc.badge.plus", category: .file,
+                   shortcut: KeyboardShortcut("f", modifiers: [.command, .shift])) { $0.requestNewItem(folder: false) },
+        AppCommand(id: "file.open", title: String(localized: "Open"), symbol: "arrow.up.forward.app", category: .file,
+                   shortcut: KeyboardShortcut("o"), isEnabled: hasSelection) { $0.open($0.selectedItems) },
+        AppCommand(id: "file.openInNewTab", title: String(localized: "Open in New Tab"), symbol: "plus.rectangle.on.rectangle", category: .file,
+                   isEnabled: { $0.selectedItems.contains(where: \.isDirectory) }) { session in
+                       session.selectedItems.filter(\.isDirectory).forEach { session.openNewTab(at: $0.url.path) }
+                   },
+        AppCommand(id: "file.openInNewWindow", title: String(localized: "Open in New Window"), symbol: "macwindow.badge.plus", category: .file,
+                   isEnabled: { $0.selectedItems.contains(where: \.isDirectory) }) { session in
+                       session.selectedItems.filter(\.isDirectory).forEach { session.openNewWindow(at: $0.url.path) }
+                   },
+        AppCommand(id: "file.duplicate", title: String(localized: "Duplicate"), symbol: "plus.square.on.square", category: .file,
+                   shortcut: KeyboardShortcut("d"),
+                   isEnabled: { !$0.model.selection.isEmpty && !$0.model.isTransferring }) { $0.model.duplicate($0.selectedItems) },
+        AppCommand(id: "file.rename", title: String(localized: "Rename"), symbol: "pencil", category: .file,
+                   shortcut: KeyboardShortcut(f2Key, modifiers: []), isEnabled: hasSingleSelection) { $0.requestRename() },
+        AppCommand(id: "file.getInfo", title: String(localized: "Get Info"), symbol: "info.circle", category: .file,
+                   shortcut: KeyboardShortcut("i")) { $0.showInfo() },
+        AppCommand(id: "file.quickLook", title: String(localized: "Quick Look"), symbol: "eye", category: .file,
+                   shortcut: KeyboardShortcut("y"), isEnabled: hasSelection) { $0.toggleQuickLook() },
+        AppCommand(id: "file.compress", title: String(localized: "Compress to ZIP"), symbol: "archivebox", category: .file,
+                   isEnabled: { !$0.model.selection.isEmpty && !$0.model.isCompressing }) { $0.model.compress($0.selectedItems) },
+        AppCommand(id: "file.extract", title: String(localized: "Extract Archive"), symbol: "shippingbox", category: .file,
+                   isEnabled: { $0.selectedItems.count == 1 && $0.selectedItems[0].url.pathExtension.lowercased() == "zip" }) {
+                       $0.model.extract($0.selectedItems[0])
+                   },
+        AppCommand(id: "file.trash", title: String(localized: "Move to Trash"), symbol: "trash", category: .file,
+                   shortcut: KeyboardShortcut(.delete), isEnabled: hasSelection) { $0.requestTrash($0.selectedItems, confirming: false) },
+    ]
+
+    private static let edit: [AppCommand] = [
+        AppCommand(id: "edit.copyPath", title: String(localized: "Copy as Path"), symbol: "doc.on.clipboard", category: .edit,
+                   shortcut: KeyboardShortcut("c", modifiers: [.command, .option])) { $0.copyPaths(.posix) },
+        AppCommand(id: "edit.find", title: String(localized: "Find"), symbol: "magnifyingglass", category: .edit,
+                   shortcut: KeyboardShortcut("f")) { $0.focusSearch() },
+    ]
+
+    private static let view: [AppCommand] = [
+        AppCommand(id: "view.inspector", title: String(localized: "Inspector"), symbol: "sidebar.trailing", category: .view,
+                   shortcut: KeyboardShortcut("i", modifiers: [.command, .option])) { $0.isInspectorPresented.toggle() },
+        AppCommand(id: "view.editPath", title: String(localized: "Edit Path"), symbol: "character.cursor.ibeam", category: .view,
+                   shortcut: KeyboardShortcut("l")) { $0.isEditingPath = true },
+        AppCommand(id: "view.refresh", title: String(localized: "Refresh"), symbol: "arrow.clockwise", category: .view,
+                   shortcut: KeyboardShortcut("r")) { $0.model.reload() },
+    ]
+
+    private static let go: [AppCommand] = [
+        AppCommand(id: "go.back", title: String(localized: "Back"), symbol: "chevron.left", category: .go,
+                   shortcut: KeyboardShortcut("["), isEnabled: { $0.model.canGoBack }) { $0.model.navigateBack() },
+        AppCommand(id: "go.forward", title: String(localized: "Forward"), symbol: "chevron.right", category: .go,
+                   shortcut: KeyboardShortcut("]"), isEnabled: { $0.model.canGoForward }) { $0.model.navigateForward() },
+        AppCommand(id: "go.up", title: String(localized: "Enclosing Folder"), symbol: "arrow.up", category: .go,
+                   shortcut: KeyboardShortcut(.upArrow), isEnabled: { $0.model.canGoUp }) { $0.model.navigateUp() },
+        AppCommand(id: "go.folder", title: String(localized: "Go to Folder…"), symbol: "arrow.right.to.line", category: .go,
+                   shortcut: KeyboardShortcut("g", modifiers: [.command, .shift])) { $0.isShowingGoToFolder = true },
+        AppCommand(id: "go.home", title: String(localized: "Home"), symbol: "house", category: .go,
+                   shortcut: KeyboardShortcut("h", modifiers: [.command, .shift])) {
+                       $0.model.navigate(to: FileManager.default.homeDirectoryForCurrentUser.path)
+                   },
+        AppCommand(id: "go.desktop", title: String(localized: "Desktop"), symbol: "menubar.dock.rectangle", category: .go,
+                   shortcut: KeyboardShortcut("d", modifiers: [.command, .shift])) { $0.navigate(to: .desktopDirectory) },
+        AppCommand(id: "go.documents", title: String(localized: "Documents"), symbol: "doc", category: .go,
+                   shortcut: KeyboardShortcut("o", modifiers: [.command, .shift])) { $0.navigate(to: .documentDirectory) },
+        AppCommand(id: "go.downloads", title: String(localized: "Downloads"), symbol: "arrow.down.circle", category: .go,
+                   shortcut: KeyboardShortcut("l", modifiers: [.command, .option])) { $0.navigate(to: .downloadsDirectory) },
+        AppCommand(id: "go.applications", title: String(localized: "Applications"), symbol: "app.dashed", category: .go,
+                   shortcut: KeyboardShortcut("a", modifiers: [.command, .shift])) {
+                       $0.navigate(to: .applicationDirectory, domain: .localDomainMask)
+                   },
+        AppCommand(id: "go.utilities", title: String(localized: "Utilities"), symbol: "wrench.and.screwdriver", category: .go,
+                   shortcut: KeyboardShortcut("u", modifiers: [.command, .shift])) { $0.model.navigate(to: "/System/Applications/Utilities") },
+        AppCommand(id: "go.computer", title: String(localized: "Computer"), symbol: "desktopcomputer", category: .go,
+                   shortcut: KeyboardShortcut("c", modifiers: [.command, .shift])) { $0.model.navigate(to: "/") },
+    ]
+
+    private static let tools: [AppCommand] = [
+        AppCommand(id: "tools.commandPalette", title: String(localized: "Command Palette…"), symbol: "command", category: .tools,
+                   shortcut: KeyboardShortcut("p", modifiers: [.command, .shift])) { $0.isShowingCommandPalette = true },
+        AppCommand(id: "tools.terminal", title: String(localized: "Open in Terminal"), symbol: "terminal", category: .tools) { $0.openInTerminal() },
+        AppCommand(id: "tools.favorite", title: String(localized: "Add or Remove Favorite"), symbol: "star", category: .tools,
+                   isEnabled: { $0.selectedItems.isEmpty || $0.selectedItems.contains(where: \.isDirectory) }) { session in
+                       let folders = session.selectedItems.filter(\.isDirectory).map(\.url.path)
+                       for path in folders.isEmpty ? [session.model.currentPath] : folders { session.toggleFavorite(path) }
+                   },
+        AppCommand(id: "tools.templates", title: String(localized: "Show Templates Folder"), symbol: "doc.on.doc", category: .tools) {
+            $0.showTemplatesFolder()
+        },
+    ]
+}
+
+/// Menu items for a list of command identifiers; an empty identifier is a divider.
+struct CommandMenuItems: View {
+    let ids: [String]
+    let session: BrowserSession?
+
+    var body: some View {
+        ForEach(Array(ids.enumerated()), id: \.offset) { _, id in
+            if id.isEmpty {
+                Divider()
+            } else if let command = CommandRegistry.command(id) {
+                Button(command.title) {
+                    if let session { CommandRegistry.run(command, in: session) }
+                }
+                .keyboardShortcut(command.shortcut)
+                .disabled(session.map { !command.isEnabled($0) } ?? true)
+            }
+        }
+    }
+}

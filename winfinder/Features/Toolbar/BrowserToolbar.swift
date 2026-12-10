@@ -1,47 +1,67 @@
 import SwiftUI
 
-/// The window toolbar. Items use the system toolbar appearance (Liquid Glass on
-/// macOS 26 and later) and collapse into the native overflow menu when space is short.
-struct BrowserToolbar: ToolbarContent {
+/// The window toolbar. It is a native customizable toolbar: View ▸ Customize
+/// Toolbar… lets the user add, remove and reorder these items, and the system
+/// persists the arrangement. Buttons run commands from `CommandRegistry`.
+struct BrowserToolbar: CustomizableToolbarContent {
     let session: BrowserSession
     @Environment(\.openSettings) private var openSettings
+    @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
 
     private var model: FileExplorerModel { session.model }
 
-    var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigation) {
-            Button(String(localized: "Back"), systemImage: "chevron.left", action: model.navigateBack)
-                .disabled(!model.canGoBack)
-                .help(String(localized: "Go back"))
-            Button(String(localized: "Forward"), systemImage: "chevron.right", action: model.navigateForward)
-                .disabled(!model.canGoForward)
-                .help(String(localized: "Go forward"))
-        }
-        ToolbarItem(placement: .navigation) {
-            Button(String(localized: "Enclosing Folder"), systemImage: "arrow.up", action: model.navigateUp)
-                .disabled(!model.canGoUp)
-                .help(String(localized: "Go to the enclosing folder"))
-        }
+    var body: some CustomizableToolbarContent {
+        // Shown by default.
+        ToolbarItem(id: "back", placement: .navigation) { commandButton("go.back") }
+        ToolbarItem(id: "forward", placement: .navigation) { commandButton("go.forward") }
+        ToolbarItem(id: "up", placement: .navigation) { commandButton("go.up") }
+        ToolbarItem(id: "new") { newMenu }
+        ToolbarItem(id: "sort") { sortMenu }
+        ToolbarItem(id: "actions") { actionsMenu }
+        ToolbarItem(id: "inspector") { commandButton("view.inspector") }
 
-        ToolbarItem {
-            Menu {
-                Button(String(localized: "New Folder"), systemImage: "folder.badge.plus") {
-                    session.requestNewItem(folder: true)
-                }
-                Button(String(localized: "New File"), systemImage: "doc.badge.plus") {
-                    session.requestNewItem(folder: false)
-                }
-            } label: {
-                Label(String(localized: "New"), systemImage: "plus")
+        // Available in Customize Toolbar….
+        Group {
+            ToolbarItem(id: "newTab", showsByDefault: false) { commandButton("file.newTab") }
+            ToolbarItem(id: "newFolder", showsByDefault: false) { commandButton("file.newFolder") }
+            ToolbarItem(id: "newFile", showsByDefault: false) { commandButton("file.newFile") }
+            ToolbarItem(id: "goToFolder", showsByDefault: false) { commandButton("go.folder") }
+            ToolbarItem(id: "refresh", showsByDefault: false) { commandButton("view.refresh") }
+            ToolbarItem(id: "quickLook", showsByDefault: false) { commandButton("file.quickLook") }
+            ToolbarItem(id: "getInfo", showsByDefault: false) { commandButton("file.getInfo") }
+        }
+        Group {
+            ToolbarItem(id: "duplicate", showsByDefault: false) { commandButton("file.duplicate") }
+            ToolbarItem(id: "rename", showsByDefault: false) { commandButton("file.rename") }
+            ToolbarItem(id: "trash", showsByDefault: false) { commandButton("file.trash") }
+            ToolbarItem(id: "copyPath", showsByDefault: false) { commandButton("edit.copyPath") }
+            ToolbarItem(id: "terminal", showsByDefault: false) { commandButton("tools.terminal") }
+            ToolbarItem(id: "commandPalette", showsByDefault: false) { commandButton("tools.commandPalette") }
+            ToolbarItem(id: "hiddenFiles", showsByDefault: false) {
+                Toggle(String(localized: "Show Hidden Files"), systemImage: "eye.slash", isOn: $showHiddenFiles)
+                    .help(String(localized: "Show Hidden Files"))
             }
-            .help(String(localized: "Create a new folder or file"))
         }
-        ToolbarItem {
-            sortMenu
+    }
+
+    @ViewBuilder
+    private func commandButton(_ id: String) -> some View {
+        if let command = CommandRegistry.command(id) {
+            Button(command.title, systemImage: command.symbol) { CommandRegistry.run(command, in: session) }
+                .disabled(!command.isEnabled(session))
+                .help(command.shortcutDescription.map { "\(command.title) (\($0))" } ?? command.title)
         }
-        ToolbarItem {
-            actionsMenu
+    }
+
+    private var newMenu: some View {
+        Menu {
+            Button(String(localized: "New Folder"), systemImage: "folder.badge.plus") { session.requestNewItem(folder: true) }
+            Button(String(localized: "New File"), systemImage: "doc.badge.plus") { session.requestNewItem(folder: false) }
+            Menu(String(localized: "New File from Template")) { TemplateMenuItems(session: session) }
+        } label: {
+            Label(String(localized: "New"), systemImage: "plus")
         }
+        .help(String(localized: "Create a new folder or file"))
     }
 
     private var sortMenu: some View {
@@ -68,26 +88,12 @@ struct BrowserToolbar: ToolbarContent {
         let items = session.selectedItems
         let extensionActions = session.extensionActions(for: items)
         return Menu {
-            Button(String(localized: "Open"), systemImage: "arrow.up.forward.app") { session.open(items) }
-                .disabled(items.isEmpty)
-            Button(String(localized: "AirDrop"), systemImage: "dot.radiowaves.left.and.right") { session.airDrop(items) }
-                .disabled(items.isEmpty)
-            Divider()
-            Button(String(localized: "Copy"), systemImage: "doc.on.doc") { model.copy(items) }
-                .disabled(items.isEmpty)
-            Button(String(localized: "Cut"), systemImage: "scissors") { model.cut(items) }
-                .disabled(items.isEmpty)
-            Button(String(localized: "Paste"), systemImage: "doc.on.clipboard") { model.paste() }
-                .disabled(model.isTransferring)
-            Divider()
-            Button(String(localized: "Rename"), systemImage: "pencil", action: session.requestRename)
-                .disabled(items.count != 1)
-            Button(String(localized: "Compress to ZIP"), systemImage: "archivebox") { model.compress(items) }
-                .disabled(items.isEmpty || model.isCompressing)
-            Button(String(localized: "Move to Trash"), systemImage: "trash", role: .destructive) {
-                session.requestTrash(items, confirming: true)
-            }
-            .disabled(items.isEmpty)
+            CommandMenuItems(ids: [
+                "file.open", "file.openInNewTab", "file.quickLook", "file.getInfo", "",
+                "file.duplicate", "file.rename", "edit.copyPath", "",
+                "file.compress", "file.extract", "file.trash", "",
+                "tools.terminal", "tools.favorite",
+            ], session: session)
             if !extensionActions.isEmpty {
                 Divider()
                 ExtensionMenuItems(actions: extensionActions,
@@ -95,8 +101,8 @@ struct BrowserToolbar: ToolbarContent {
                                    session: session)
             }
             Divider()
-            Button(String(localized: "Refresh"), systemImage: "arrow.clockwise", action: model.reload)
-            Button(String(localized: "Manage Extensions…"), systemImage: "puzzlepiece.extension") {
+            CommandMenuItems(ids: ["view.refresh"], session: session)
+            Button(String(localized: "Manage Extensions…")) {
                 SettingsTab.select(.extensions)
                 openSettings()
             }

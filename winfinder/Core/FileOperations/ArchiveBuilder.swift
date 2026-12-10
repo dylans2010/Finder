@@ -33,6 +33,36 @@ nonisolated enum ArchiveBuilder {
         try fm.moveItem(at: temporaryArchive, to: output)
     }
 
+    /// Extracts a ZIP next to itself, into a new folder named after the archive.
+    ///
+    /// Extraction happens in a staging folder that is moved into place only when
+    /// complete; nothing existing is overwritten. Returns the created folder.
+    static func extractZip(_ archive: URL) async throws -> URL {
+        let fm = FileManager.default
+        let directory = archive.deletingLastPathComponent()
+        let staging = directory.appendingPathComponent(".winfinder-unzip-" + UUID().uuidString)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: false)
+        var stagingExists = true
+        defer {
+            if stagingExists {
+                do { try fm.removeItem(at: staging) }
+                catch { Log.fileOperations.error("Could not remove staging folder \(staging.path, privacy: .private): \(error.localizedDescription)") }
+            }
+        }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        process.arguments = ["-x", "-k", archive.path, staging.path]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        let status = try await terminationStatus(of: process)
+        try Task.checkCancellation()
+        guard status == 0 else { throw FileOperationError.extractionFailed(status: status) }
+        let output = NameCollision.availableURL(forName: archive.deletingPathExtension().lastPathComponent, in: directory)
+        try fm.moveItem(at: staging, to: output)
+        stagingExists = false
+        return output
+    }
+
     /// Runs `process` and suspends until it exits. Cancelling the task terminates it.
     private static func terminationStatus(of process: Process) async throws -> Int32 {
         // Process is not Sendable; the lock makes the cross-thread terminate() explicit.

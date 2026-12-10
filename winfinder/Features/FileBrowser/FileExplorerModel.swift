@@ -432,8 +432,26 @@ final class FileExplorerModel {
         create(name: name) { try FileManager.default.createDirectory(at: $0, withIntermediateDirectories: false) }
     }
 
-    func createFile(named name: String) {
-        create(name: name) { try Data().write(to: $0, options: .withoutOverwriting) }
+    func createFile(named name: String, contents: Data = Data()) {
+        create(name: name) { try contents.write(to: $0, options: .withoutOverwriting) }
+    }
+
+    /// Copies the items next to themselves under a free name.
+    func duplicate(_ items: [FileItem]) {
+        guard let first = items.first else { return }
+        moveFiles(items.map(\.url), to: first.url.deletingLastPathComponent().path, copy: true)
+    }
+
+    func extract(_ item: FileItem) {
+        Task { [weak self] in
+            do {
+                let folder = try await ArchiveBuilder.extractZip(item.url)
+                self?.pendingSelectURL = folder
+            } catch {
+                self?.reportError(error, path: item.url.path)
+            }
+            self?.reload()
+        }
     }
 
     private func create(name: String, using make: (URL) throws -> Void) {

@@ -1,4 +1,5 @@
 import AppKit
+import Quartz
 import SwiftUI
 
 /// The file list: a native `NSTableView`, which provides row reuse for large
@@ -32,6 +33,26 @@ final class FileTable: NSTableView, NSMenuItemValidation {
     @objc func paste(_ sender: Any?) { coordinator?.paste() }
     @objc func delete(_ sender: Any?) { coordinator?.trashSelection() }
 
+    // Quick Look takes its content from the first responder. AppKit declares these
+    // hooks without actor isolation but always calls them on the main thread.
+    nonisolated override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
+
+    nonisolated override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated {
+            let panel = QLPreviewPanel.shared()
+            panel?.dataSource = coordinator
+            panel?.delegate = coordinator
+        }
+    }
+
+    nonisolated override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated {
+            let panel = QLPreviewPanel.shared()
+            panel?.dataSource = nil
+            panel?.delegate = nil
+        }
+    }
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(copy(_:)), #selector(cut(_:)), #selector(delete(_:)):
@@ -44,7 +65,8 @@ final class FileTable: NSTableView, NSMenuItemValidation {
     }
 }
 
-final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate, NSTextFieldDelegate {
+final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate, NSTextFieldDelegate,
+                                  QLPreviewPanelDataSource, QLPreviewPanelDelegate {
     private let session: BrowserSession
     private var model: FileExplorerModel { session.model }
     private weak var tableView: FileTable?
@@ -102,6 +124,7 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
         tableView = table
+        session.fileListView = table
 
         isObserving = true
         applyModelState()
@@ -218,6 +241,25 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
     func tableViewSelectionDidChange(_ notification: Notification) {
         guard !isApplyingModelState, let tableView else { return }
         model.selection = Set(tableView.selectedRowIndexes.filter(rows.indices.contains).map { rows[$0].url })
+        if QLPreviewPanel.sharedPreviewPanelExists(), let panel = QLPreviewPanel.shared(), panel.isVisible {
+            panel.reloadData()
+        }
+    }
+
+    // MARK: - Quick Look
+
+    func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int { selectedItems.count }
+
+    func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> QLPreviewItem! {
+        let items = selectedItems
+        return items.indices.contains(index) ? items[index].url as NSURL : nil
+    }
+
+    /// Arrow keys in the preview move the selection in the list behind it.
+    func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {
+        guard event.type == .keyDown, let tableView, [125, 126].contains(event.keyCode) else { return false }
+        tableView.keyDown(with: event)
+        return true
     }
 
     func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
@@ -242,6 +284,12 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
     /// permanently (after confirmation), F2 renames, Return opens.
     func handleKeyDown(_ event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        // Option-arrows are the Windows Explorer history keys, whatever is selected.
+        switch (event.keyCode, modifiers) {
+        case (123, .option): model.navigateBack(); return true
+        case (124, .option): model.navigateForward(); return true
+        default: break
+        }
         let items = selectedItems
         guard !items.isEmpty else { return false }
         switch (event.keyCode, modifiers) {
@@ -249,10 +297,10 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
             trashSelection()
         case (51, .shift), (117, .shift):
             session.requestPermanentDelete(items)
-        case (120, []):
-            session.requestRename()
         case (36, []), (76, []):
             session.open(items)
+        case (49, []):
+            session.toggleQuickLook()
         default:
             return false
         }
@@ -319,12 +367,15 @@ final class FileTableCoordinator: NSObject, NSTableViewDataSource, NSTableViewDe
     func menuNeedsUpdate(_ menu: NSMenu) {
         guard let tableView else { return }
         let clicked = tableView.clickedRow
-        var targets: [FileItem] = []
         if rows.indices.contains(clicked) {
-            // Right-clicking outside the selection acts on the clicked row alone.
-            targets = tableView.selectedRowIndexes.contains(clicked) ? selectedItems : [rows[clicked]]
+            // Right-clicking outside the selection selects the clicked row, as in Finder.
+            if !tableView.selectedRowIndexes.contains(clicked) {
+                tableView.selectRowIndexes([clicked], byExtendingSelection: false)
+            }
+        } else {
+            tableView.deselectAll(nil)
         }
-        FileContextMenu.populate(menu, for: targets, session: session)
+        FileContextMenu.populate(menu, session: session)
     }
 
     // MARK: - Drag and drop

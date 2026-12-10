@@ -15,6 +15,11 @@ final class WindowRouter {
 
     private var sessions: [WeakSession] = []
     private var pending: Request?
+    /// The window a browser window that is about to open should join as a tab.
+    private weak var pendingTabHost: NSWindow?
+    /// Folders of recently closed windows and tabs, most recent last.
+    private(set) var recentlyClosed: [String] = []
+    private static let recentlyClosedLimit = 20
 
     func register(_ session: BrowserSession) {
         sessions.removeAll { $0.session == nil || $0.session === session }
@@ -27,6 +32,27 @@ final class WindowRouter {
 
     func unregister(_ session: BrowserSession) {
         sessions.removeAll { $0.session == nil || $0.session === session }
+        recentlyClosed.append(session.model.currentPath)
+        recentlyClosed.removeFirst(max(0, recentlyClosed.count - Self.recentlyClosedLimit))
+    }
+
+    func popRecentlyClosed() -> String? {
+        recentlyClosed.popLast()
+    }
+
+    /// Sets what the next browser window to open should show, and optionally the
+    /// window it should become a tab of.
+    func prepareNextWindow(showing path: String?, asTabOf host: NSWindow?) {
+        pending = path.map { Request(path: $0) }
+        pendingTabHost = host
+    }
+
+    /// Called when a new browser window has its `NSWindow`.
+    func attach(_ window: NSWindow) {
+        guard let host = pendingTabHost, host !== window else { return }
+        pendingTabHost = nil
+        host.addTabbedWindow(window, ordered: .above)
+        window.makeKeyAndOrderFront(nil)
     }
 
     func open(_ request: Request) {

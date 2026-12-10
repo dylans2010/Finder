@@ -12,6 +12,9 @@ nonisolated enum PreferenceKey {
     static let folderBookmarks = "winfinder.folderBookmarks"
     static let requestedFolderPermissions = "winfinder.requestedFolderPermissions"
     static let didShowPermissionsOnboarding = "winfinder.didShowPermissionsOnboarding"
+    static let favoriteFolders = "winfinder.favoriteFolders"
+    static let terminalApplication = "winfinder.terminalApplication"
+    static let recentCommands = "winfinder.recentCommands"
     static let favoritesExpanded = "winfinder.sidebar.favoritesExpanded"
     static let locationsExpanded = "winfinder.sidebar.locationsExpanded"
     static let devicesExpanded = "winfinder.sidebar.devicesExpanded"
@@ -21,5 +24,6 @@ nonisolated enum PreferenceKey {
     enum Scene {
         static let currentPath = "winfinder.currentPath"
         static let sidebarVisible = "winfinder.sidebarVisible"
+        static let inspectorVisible = "winfinder.inspectorVisible"
     }
 }

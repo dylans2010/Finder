@@ -6,6 +6,8 @@ struct BrowserWindowView: View {
     @State private var session: BrowserSession
     @SceneStorage(PreferenceKey.Scene.currentPath) private var restoredPath: String?
     @SceneStorage(PreferenceKey.Scene.sidebarVisible) private var sidebarVisible = true
+    @SceneStorage(PreferenceKey.Scene.inspectorVisible) private var inspectorVisible = false
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(PreferenceKey.showHiddenFiles) private var showHiddenFiles = false
     @AppStorage(PreferenceKey.didShowPermissionsOnboarding) private var didShowOnboarding = false
     @State private var isShowingOnboarding = false
@@ -25,21 +27,39 @@ struct BrowserWindowView: View {
                 .navigationSplitViewColumnWidth(min: 160, ideal: 200, max: 320)
         } detail: {
             FileBrowserView(session: session)
+                .inspector(isPresented: $session.isInspectorPresented) {
+                    FileInspectorView(session: session)
+                        .inspectorColumnWidth(min: 240, ideal: 280, max: 400)
+                }
         }
         .navigationTitle(FileManager.default.displayName(atPath: model.currentPath))
-        .toolbar { BrowserToolbar(session: session) }
+        .toolbar(id: "browser") { BrowserToolbar(session: session) }
         .searchable(text: $model.searchText, isPresented: $session.isSearchPresented, placement: .toolbar, prompt: Text("Search"))
         .frame(minWidth: 720, minHeight: 420)
         .focusedSceneValue(session)
         .environment(services.recents)
         .environment(services.volumes)
+        .sheet(isPresented: $session.isShowingGoToFolder) {
+            GoToFolderView(session: session)
+                .environment(services.recents)
+                .environment(services.volumes)
+        }
+        .sheet(isPresented: $session.isShowingCommandPalette) {
+            CommandPaletteView(session: session)
+        }
         .sheet(isPresented: $isShowingOnboarding) {
             PermissionsOnboardingView()
                 .environment(services.permissions)
                 .environment(services.folderAccess)
         }
-        .background(WindowReader { session.window = $0 })
+        .background(WindowReader { window in
+            session.window = window
+            if let window { services.router.attach(window) }
+        })
         .task {
+            session.openBrowserWindow = { openWindow(id: WindowID.browser) }
+            session.openInfoWindow = { openWindow(id: WindowID.info, value: $0) }
+            session.isInspectorPresented = inspectorVisible
             session.model.showsHiddenFiles = showHiddenFiles
             session.model.start(restoring: restoredPath)
             services.router.register(session)
@@ -49,10 +69,12 @@ struct BrowserWindowView: View {
                 isShowingOnboarding = true
             }
         }
+        .onChange(of: session.isInspectorPresented) { _, visible in inspectorVisible = visible }
         .onChange(of: showHiddenFiles) { _, show in session.model.showsHiddenFiles = show }
         // Returning from System Settings may have changed what is readable.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if session.model.loadFailure != nil { session.model.reload() }
+            services.templates.reload()
         }
         .onDisappear {
             services.router.unregister(session)

@@ -2,17 +2,29 @@ import Foundation
 
 /// Composition root: the app-lifetime state shared by every window.
 final class AppServices {
-    let recents = RecentLocations()
+    let recents: RecentLocations
     let volumes = VolumeMonitor()
-    let extensions = ExtensionStore()
+    let extensions: ExtensionStore
     let router = WindowRouter()
-    let permissions = PermissionsStore()
-    let folderAccess = FolderAccessStore()
+    let permissions: PermissionsStore
+    let folderAccess: FolderAccessStore
+    let favorites: FavoriteFolders
+    let templates = FileTemplateStore()
+
+    /// Tests pass their own defaults so they never touch the user's preferences.
+    init(defaults: UserDefaults = .standard) {
+        recents = RecentLocations(defaults: defaults)
+        extensions = ExtensionStore(defaults: defaults)
+        permissions = PermissionsStore(defaults: defaults)
+        folderAccess = FolderAccessStore(defaults: defaults)
+        favorites = FavoriteFolders(defaults: defaults)
+    }
 
     func start() {
         // Before anything is listed, so saved authorizations are already active.
         folderAccess.restore()
         permissions.start()
+        templates.reload()
         volumes.start()
         extensions.start()
     }

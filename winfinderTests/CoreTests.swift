@@ -3,17 +3,6 @@ import Foundation
 import Testing
 @testable import Win_Finder
 
-private func makeFixture() throws -> URL {
-    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-    return root
-}
-
-private func makeDefaults() -> (UserDefaults, String) {
-    let suite = "winfinder.tests." + UUID().uuidString
-    return (UserDefaults(suiteName: suite)!, suite)
-}
-
 @Suite @MainActor
 struct SearchPatternTests {
     @Test(arguments: [
@@ -148,21 +137,34 @@ struct BrowserModelTests {
         let root = try makeFixture()
         defer { try? FileManager.default.removeItem(at: root) }
         try Data("x".utf8).write(to: root.appendingPathComponent("a.txt"))
-        let session = BrowserSession(services: AppServices())
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let session = BrowserSession(services: AppServices(defaults: defaults))
         _ = session.model.navigate(to: root.path)
         await session.model.refresh()
         let menu = NSMenu()
 
-        FileContextMenu.populate(menu, for: session.model.displayed, session: session)
-        let titles = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
-        for expected in ["Open", "AirDrop", "Copy", "Cut", "Paste", "Rename", "Compress to ZIP",
-                         "New Folder", "New File", "Move to Trash", "Delete Permanently…"] {
+        session.model.selection = Set(session.model.displayed.map(\.url))
+        FileContextMenu.populate(menu, session: session)
+        var titles = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
+        for expected in ["Open", "Quick Look", "Copy", "Cut", "Paste", "Duplicate", "Copy as Path", "Rename",
+                         "Compress to ZIP", "AirDrop", "Get Info", "Move to Trash", "Delete Permanently…"] {
             #expect(titles.contains(expected), "missing \(expected)")
         }
+        // Folder-only and archive-only actions are absent for a text file.
+        #expect(!titles.contains("Open in New Tab"))
+        #expect(!titles.contains("Extract Archive"))
         #expect(menu.items.first { $0.title == "Delete Permanently…" }?.isAlternate == true)
+        #expect(menu.items.first { $0.title == "Copy as Path" }?.submenu?.items.count == PathFormat.allCases.count)
 
-        FileContextMenu.populate(menu, for: [], session: session)
-        #expect(menu.items.filter { !$0.isSeparatorItem }.map(\.title) == ["Paste", "New Folder", "New File"])
+        session.model.selection = []
+        FileContextMenu.populate(menu, session: session)
+        titles = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
+        for expected in ["New Folder", "New File", "New File from Template", "Paste", "Select All", "Refresh",
+                         "Sort By", "Show Hidden Files", "Open in Terminal"] {
+            #expect(titles.contains(expected), "missing \(expected)")
+        }
+        #expect(!titles.contains("Move to Trash"))
     }
 }
 
