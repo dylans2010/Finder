@@ -11,6 +11,9 @@ final class ThumbnailCache {
         cache.countLimit = 600
         return cache
     }()
+    /// Keys added since the last clear. NSCache cannot list or count its entries,
+    /// so `count` checks which of these are still held.
+    private var keys: Set<NSString> = []
 
     private func key(_ item: FileItem, _ size: CGFloat) -> NSString {
         "\(item.url.path)|\(item.modificationDate.timeIntervalSince1970)|\(Int(size))" as NSString
@@ -29,8 +32,26 @@ final class ThumbnailCache {
             return nil
         }
         let image = representation.nsImage
-        cache.setObject(image, forKey: key(item, size))
+        let key = key(item, size)
+        cache.setObject(image, forKey: key)
+        keys.insert(key)
+        if keys.count > cache.countLimit * 2 { pruneKeys() }
         return image
+    }
+
+    /// Thumbnails currently held in memory.
+    var count: Int {
+        pruneKeys()
+        return keys.count
+    }
+
+    func removeAll() {
+        cache.removeAllObjects()
+        keys.removeAll()
+    }
+
+    private func pruneKeys() {
+        keys = keys.filter { cache.object(forKey: $0) != nil }
     }
 }
 
@@ -143,7 +164,7 @@ struct FileIconGridView: View {
     private func trash() -> KeyPress.Result {
         let items = session.selectedItems
         guard !items.isEmpty else { return .ignored }
-        session.requestTrash(items, confirming: false)
+        session.requestTrash(items, confirming: session.confirmsTrash)
         return .handled
     }
 

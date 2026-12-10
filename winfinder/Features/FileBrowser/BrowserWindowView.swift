@@ -88,7 +88,8 @@ struct BrowserWindowView: View {
             session.isInspectorPresented = inspectorVisible
             if let mode = storedViewMode.flatMap(BrowserViewMode.init(rawValue:)) { session.viewMode = mode }
             session.model.showsHiddenFiles = showHiddenFiles
-            session.model.start(restoring: restoredPath)
+            // Restored windows keep their folder; new ones open at the startup location.
+            session.model.start(restoring: restoredPath ?? StartupLocation.resolvedPath(defaults: services.defaults))
             services.router.register(session)
             // Once, in whichever window opens first.
             if !didShowOnboarding, !Self.isRunningTests {

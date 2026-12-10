@@ -27,6 +27,18 @@ nonisolated enum PreferenceKey {
     static let devicesExpanded = "winfinder.sidebar.devicesExpanded"
     static let recentsExpanded = "winfinder.sidebar.recentsExpanded"
     static let smartFoldersExpanded = "winfinder.sidebar.smartFoldersExpanded"
+    static let settingsStartupLocation = "winfinder.settings.startupLocation"
+    static let settingsStartupCustomPath = "winfinder.settings.startupCustomPath"
+    static let settingsOpenFoldersIn = "winfinder.settings.openFoldersIn"
+    static let settingsConfirmTrash = "winfinder.settings.confirmTrash"
+    static let settingsNewTabLocation = "winfinder.settings.newTabLocation"
+    static let settingsNewTabsInBackground = "winfinder.settings.newTabsInBackground"
+    static let settingsConfirmClosingTabs = "winfinder.settings.confirmClosingTabs"
+    static let settingsSearchIncludesHidden = "winfinder.settings.searchIncludesHidden"
+    static let settingsSearchResultLimit = "winfinder.settings.searchResultLimit"
+    static let settingsSearchPackageContents = "winfinder.settings.searchPackageContents"
+    static let settingsPreferredEditor = "winfinder.settings.preferredEditor"
+    static let settingsShowAdvancedMetadata = "winfinder.settings.showAdvancedMetadata"
 
     /// Per-window values restored by the system (`@SceneStorage`).
     enum Scene {
@@ -35,4 +47,18 @@ nonisolated enum PreferenceKey {
         static let inspectorVisible = "winfinder.inspectorVisible"
         static let viewMode = "winfinder.viewMode"
     }
+
+    /// Every app-wide key above (not the per-window `Scene` keys). Reset All
+    /// Settings and diagnostics enumerate this; a test checks it stays complete.
+    static let allKeys: [String] = [
+        recentPaths, useAsDefaultFolderHandler, trustedExtensions, settingsTab, fileTableAutosave,
+        showHiddenFiles, folderBookmarks, requestedFolderPermissions, didShowPermissionsOnboarding,
+        favoriteFolders, terminalApplication, recentCommands, intelligenceEnabled, appearance,
+        showPathBar, showStatusBar, defaultViewMode, iconSize, largeFileThresholdMB,
+        favoritesExpanded, locationsExpanded, devicesExpanded, recentsExpanded, smartFoldersExpanded,
+        settingsStartupLocation, settingsStartupCustomPath, settingsOpenFoldersIn, settingsConfirmTrash,
+        settingsNewTabLocation, settingsNewTabsInBackground, settingsConfirmClosingTabs,
+        settingsSearchIncludesHidden, settingsSearchResultLimit, settingsSearchPackageContents,
+        settingsPreferredEditor, settingsShowAdvancedMetadata,
+    ]
 }

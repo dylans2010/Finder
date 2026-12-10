@@ -24,4 +24,9 @@ final class FileIconProvider {
         typeIcons.setObject(icon, forKey: ext as NSString)
         return icon
     }
+
+    /// Drops cached icons; they are rebuilt as rows are shown.
+    func removeAll() {
+        typeIcons.removeAllObjects()
+    }
 }

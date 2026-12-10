@@ -44,6 +44,7 @@ nonisolated struct SearchPattern {
 }
 
 nonisolated enum FileSearch {
+    /// The default cap on results; callers may pass another `limit`.
     static let resultLimit = 500
 
     struct Outcome: Sendable {
@@ -54,12 +55,13 @@ nonisolated enum FileSearch {
     /// Recursively searches `base`, off the caller's actor. Returns nil when the
     /// surrounding task is cancelled, so stale results are never published.
     @concurrent
-    static func run(query: String, in base: URL, includingHidden: Bool = false) async -> Outcome? {
+    static func run(query: String, in base: URL, includingHidden: Bool = false,
+                    limit: Int = resultLimit, includingPackageContents: Bool = true) async -> Outcome? {
         guard let pattern = SearchPattern(query) else { return Outcome() }
         guard let enumerator = FileManager.default.enumerator(
             at: base,
             includingPropertiesForKeys: Array(FileItem.resourceKeys),
-            options: includingHidden ? [] : [.skipsHiddenFiles],
+            options: options(includingHidden: includingHidden, includingPackageContents: includingPackageContents),
             errorHandler: { _, _ in true }   // unreadable subfolders are skipped, not fatal
         ) else { return Outcome() }
 
@@ -70,7 +72,7 @@ nonisolated enum FileSearch {
         while let url = enumerator.nextObject() as? URL {
             if Task.isCancelled { return nil }
             guard pattern.matches(url.lastPathComponent) else { continue }
-            if outcome.items.count == resultLimit {
+            if outcome.items.count >= limit {
                 outcome.isTruncated = true
                 break
             }
@@ -82,5 +84,12 @@ nonisolated enum FileSearch {
             }
         }
         return Task.isCancelled ? nil : outcome
+    }
+
+    private static func options(includingHidden: Bool, includingPackageContents: Bool) -> FileManager.DirectoryEnumerationOptions {
+        var options: FileManager.DirectoryEnumerationOptions = []
+        if !includingHidden { options.insert(.skipsHiddenFiles) }
+        if !includingPackageContents { options.insert(.skipsPackageDescendants) }
+        return options
     }
 }

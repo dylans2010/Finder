@@ -71,6 +71,8 @@ final class FileExplorerModel {
     @ObservationIgnored private let recents: RecentLocations?
     @ObservationIgnored private let permissions: PermissionsStore?
     @ObservationIgnored private let clipboard: FileClipboard
+    /// Where search options are read from; tests pass in-memory defaults.
+    @ObservationIgnored private let preferences: UserDefaults
     @ObservationIgnored private var watcher: DirectoryWatcher?
     @ObservationIgnored private var isWatching = false
     @ObservationIgnored private var loadTask: Task<Void, Never>?
@@ -82,8 +84,10 @@ final class FileExplorerModel {
     init(startPath: String = FileManager.default.homeDirectoryForCurrentUser.path,
          recents: RecentLocations? = nil,
          permissions: PermissionsStore? = nil,
-         clipboard: FileClipboard = .shared) {
+         clipboard: FileClipboard = .shared,
+         preferences: UserDefaults = .standard) {
         currentPath = startPath
+        self.preferences = preferences
         self.recents = recents
         self.permissions = permissions
         self.clipboard = clipboard
@@ -241,11 +245,15 @@ final class FileExplorerModel {
             updateDisplayed()
         }
         let base = currentURL
-        let includingHidden = showsHiddenFiles
+        let options = SearchPreferences(defaults: preferences)
+        // Hidden files that are shown are always searched; the setting adds them otherwise.
+        let includingHidden = showsHiddenFiles || options.includesHidden
         searchTask = Task { [weak self] in
             // Debounce typing; a newer query cancels this task before it starts work.
             do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
-            guard let outcome = await FileSearch.run(query: query, in: base, includingHidden: includingHidden),
+            guard let outcome = await FileSearch.run(query: query, in: base, includingHidden: includingHidden,
+                                                     limit: options.resultLimit,
+                                                     includingPackageContents: options.includesPackageContents),
                   let self, !Task.isCancelled else { return }
             self.searchResults = outcome.items
             self.searchIsTruncated = outcome.isTruncated
