@@ -35,6 +35,15 @@ struct StatusBar: View {
                     .monospacedDigit()
                 cancelButton(action: model.cancelTransfer)
             }
+            if model.queuedTransferCount > 0 {
+                Text("\(model.queuedTransferCount) queued")
+                    .monospacedDigit()
+                Button(String(localized: "Clear Transfer Queue"), systemImage: "list.bullet.rectangle.portrait", action: model.clearTransferQueue)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+                    .help(String(localized: "Clear Transfer Queue"))
+            }
         }
         .font(.caption)
         .foregroundStyle(.secondary)

@@ -59,7 +59,14 @@ nonisolated enum FolderOrganizer {
     /// Returns a message for each file that could not be moved.
     @concurrent
     static func apply(_ moves: [Move], in directory: URL) async -> [String] {
+        await applyRecording(moves, in: directory).failures
+    }
+
+    /// Like `apply`, also returning where each moved file went.
+    @concurrent
+    static func applyRecording(_ moves: [Move], in directory: URL) async -> (moved: [(from: URL, to: URL)], failures: [String]) {
         let fm = FileManager.default
+        var moved: [(from: URL, to: URL)] = []
         var failures: [String] = []
         for move in moves {
             if Task.isCancelled { break }
@@ -69,10 +76,11 @@ nonisolated enum FolderOrganizer {
                 try fm.createDirectory(at: folder, withIntermediateDirectories: true)
                 let destination = NameCollision.availableURL(forName: move.source.lastPathComponent, in: folder)
                 try fm.moveItem(at: move.source, to: destination)
+                moved.append((move.source, destination))
             } catch {
                 failures.append("\(move.source.path): \(error.localizedDescription)")
             }
         }
-        return failures
+        return (moved, failures)
     }
 }

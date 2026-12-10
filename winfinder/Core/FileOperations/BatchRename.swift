@@ -72,10 +72,16 @@ nonisolated enum BatchRename {
     /// first, so a batch that swaps or shifts names cannot overwrite itself.
     /// Returns the failures; on failure, items already processed keep their new names.
     static func apply(_ changes: [Change]) -> [String] {
+        applyRecording(changes).failures
+    }
+
+    /// Like `apply`, also returning the changes that took effect.
+    static func applyRecording(_ changes: [Change]) -> (renamed: [Change], failures: [String]) {
         let pending = changes.filter { !$0.isUnchanged }
         guard pending.allSatisfy({ $0.problem == nil }) else {
-            return [String(localized: "Resolve the name conflicts before renaming.")]
+            return ([], [String(localized: "Resolve the name conflicts before renaming.")])
         }
+        var renamed: [Change] = []
         let fm = FileManager.default
         var failures: [String] = []
         var staged: [(temporary: URL, change: Change)] = []
@@ -93,6 +99,7 @@ nonisolated enum BatchRename {
             let destination = change.url.deletingLastPathComponent().appendingPathComponent(change.newName)
             do {
                 try fm.moveItem(at: temporary, to: destination)
+                renamed.append(change)
             } catch {
                 failures.append("\(change.url.path): \(error.localizedDescription)")
                 // Put it back under its original name rather than leave a hidden temp file.
@@ -100,6 +107,6 @@ nonisolated enum BatchRename {
                 catch { failures.append("\(temporary.path): \(error.localizedDescription)") }
             }
         }
-        return failures
+        return (renamed, failures)
     }
 }

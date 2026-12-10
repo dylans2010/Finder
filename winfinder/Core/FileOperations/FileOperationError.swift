@@ -7,6 +7,7 @@ nonisolated enum FileOperationError: LocalizedError, Equatable {
     case extractionFailed(status: Int32)
     case alreadyMoving
     case invalidName(String)
+    case replaceContainsSource
 
     var errorDescription: String? {
         switch self {
@@ -22,6 +23,8 @@ nonisolated enum FileOperationError: LocalizedError, Equatable {
             String(localized: "These files are already being moved.")
         case .invalidName(let name):
             String(format: String(localized: "The name “%@” can’t be used."), name)
+        case .replaceContainsSource:
+            String(localized: "Cannot replace an item with something inside it.")
         }
     }
 

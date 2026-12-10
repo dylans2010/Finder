@@ -56,6 +56,10 @@ final class BrowserSession {
     var folderToolsSheet: FolderToolsSheet?
     /// Mirrors the View ▸ Calculate Folder Sizes preference.
     var calculatesFolderSizes = false
+    var isShowingSyncFolder = false
+    /// Name conflicts the current transfer is waiting for the user to resolve.
+    var transferConflictRequest: TransferConflictRequest?
+    @ObservationIgnored var openOperationHistory: (() -> Void)?
     /// Per window (and so per tab); new windows start in the preferred mode.
     var viewMode = BrowserViewMode.preferred
     /// The split view's state, shared with its second pane's session.
@@ -68,7 +72,8 @@ final class BrowserSession {
     @ObservationIgnored weak var window: NSWindow?
 
     init(services: AppServices) {
-        model = FileExplorerModel(recents: services.recents, permissions: services.permissions, preferences: services.defaults)
+        model = FileExplorerModel(recents: services.recents, permissions: services.permissions,
+                                  preferences: services.defaults, operations: services.operationHistory)
         extensions = services.extensions
         folderAccess = services.folderAccess
         favorites = services.favorites
@@ -77,6 +82,7 @@ final class BrowserSession {
         folderCustomizations = services.folderCustomizations
         router = services.router
         defaults = services.defaults
+        model.conflictResolver = { [weak self] conflicts in await self?.resolveConflicts(conflicts) }
     }
 
     var selectedItems: [FileItem] { model.selectedItems }

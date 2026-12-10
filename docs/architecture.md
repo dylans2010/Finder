@@ -128,6 +128,16 @@ applies only what changed.
   output.
 - A folder cannot be moved or copied into itself, including through symlinks.
 - Failures are collected per item and shown; they are also logged.
+- When a paste or drop meets names already taken, a sheet offers Keep Both (the
+  default), Replace or Skip per item. Replace moves the existing item to the Trash
+  first, and only after a copy is complete; nothing is deleted outright.
+- Transfers started while one runs are queued per window and run in order.
+- Renames, moves, copies, new items, Organize, Sync Folder and Move to Trash are
+  recorded in `OperationHistory` (app-wide) for Edit ▸ Undo/Redo. Undo checks the
+  filesystem first (the item is still where it was, the old location is free) and
+  reports instead of overwriting; undoing a created item moves it to the Trash.
+  Delete Immediately is logged but cannot be undone. While a text field is being
+  edited, Undo and Redo go to the text instead.
 
 ## Persistent data
 
@@ -139,6 +149,7 @@ applies only what changed.
 | Smart folders | `~/Library/Application Support/Win Finder/SmartFolders.json` |
 | User file templates | `~/Library/Application Support/Win Finder/Templates/` |
 | Intelligence history | `~/Library/Application Support/Win Finder/IntelligenceHistory.json` |
+| File operation log (last 500) | `~/Library/Application Support/Win Finder/OperationHistory.json` |
 | Smart folders | `~/Library/Application Support/Win Finder/SmartFolders.json` |
 | User file templates | `~/Library/Application Support/Win Finder/Templates/` |
 | Folder customizations (display name, symbol, color, defaults; bookmark + last path) | `~/Library/Application Support/Win Finder/FolderCustomizations.json` |
