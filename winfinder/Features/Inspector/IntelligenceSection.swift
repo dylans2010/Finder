@@ -14,7 +14,7 @@ struct IntelligenceSection: View {
     @State private var task: Task<Void, Never>?
 
     var body: some View {
-        Section {
+        CollapsibleSection(.intelligence) {
             switch FileIntelligence.availability {
             case .unavailable(let reason):
                 Label(reason, systemImage: "info.circle").foregroundStyle(.secondary)
@@ -57,10 +57,8 @@ struct IntelligenceSection: View {
                     Label(errorMessage, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
                 }
             }
-        } header: {
-            Text("Intelligence")
-        } footer: {
             Text("Runs on this Mac using Apple Intelligence. File contents are not sent anywhere. Suggestions can be wrong; review them before applying.")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .onChange(of: url) { _, _ in reset() }
         .onDisappear { task?.cancel() }

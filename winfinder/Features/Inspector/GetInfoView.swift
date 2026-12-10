@@ -18,7 +18,7 @@ struct GetInfoView: View {
                 let url = renamedURL ?? original
                 RenameSection(url: url) { renamedURL = $0 }
                 OpenWithSection(url: url)
-                FileInfoSections(url: url)
+                FileInfoSections(url: url, showsCopyInformation: true)
             } else {
                 MultipleItemsSummary(urls: target.urls)
             }
@@ -154,6 +154,7 @@ private struct MultipleItemsSummary: View {
                 }
             }
         }
+        MultipleItemsActions(urls: urls)
         Section {
             ForEach(urls, id: \.self) { url in
                 Label(url.lastPathComponent, systemImage: "doc").lineLimit(1).truncationMode(.middle)
